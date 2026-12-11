@@ -1,6 +1,6 @@
 // Next Up service worker: makes the app open offline.
 // Bump CACHE_VERSION whenever you change any file so users get the update.
-const CACHE_VERSION = 'nextup-pwa-v11';
+const CACHE_VERSION = 'nextup-pwa-v14';
 const SHELL = [
   './',
   'index.html',

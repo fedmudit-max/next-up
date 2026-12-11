@@ -40,7 +40,7 @@ button,input,select{font:inherit;color:inherit}
 h1,h2,h3{font-family:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif;margin:0}
 .wrap{max-width:720px;margin:0 auto;padding:22px 18px}
 .wrap.wide{max-width:920px}
-.wrap.boardwide{max-width:960px}
+.wrap.boardwide{max-width:880px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px;border-radius:6px}
 
@@ -199,6 +199,46 @@ body.dragging,body.dragging *{cursor:grabbing!important;-webkit-user-select:none
   .bcol .x svg{width:15px;height:15px}
   .bcol .empty{font-size:13px;padding:10px 0}
   .bcol .pbtn{padding:8px 12px;min-height:36px;font-size:13px}
+}
+
+/* Home: numbered lists plus a pomodoro, to do on one side and done on the other */
+.pomo{background:var(--accent);color:var(--navy);border-radius:18px;padding:16px 18px 14px;margin:0 0 18px}
+.pomo.break{background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.pomo-kicker{margin:0;font-weight:700;font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+.pomo-time{margin:2px 0 0;font-family:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif;font-weight:800;font-size:clamp(52px,12vw,76px);letter-spacing:-.045em;line-height:.95;font-variant-numeric:tabular-nums}
+.pomo-task{margin:8px 0 0;font-family:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif;font-weight:800;font-size:clamp(20px,4vw,28px);letter-spacing:-.02em;line-height:1.15}
+.pomo-from{margin:2px 0 12px;font-weight:600;font-size:14px;opacity:.75}
+.pomo-actions{display:flex;flex-wrap:wrap;gap:8px}
+.pomo .btn.line{color:var(--navy);box-shadow:inset 0 0 0 2px var(--navy)}
+.pomo.break .btn.line{color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.pomo.break .btn.dark{background:var(--ink);color:var(--bg)}
+.pdots{display:flex;gap:6px;margin-top:12px}
+.pdots i{width:10px;height:10px;border-radius:50%;box-shadow:inset 0 0 0 2px currentColor;opacity:.4}
+.pdots i.on{background:currentColor;opacity:1;box-shadow:none}
+.pomo-count{margin:8px 0 0;font-size:13px;font-weight:600;opacity:.8}
+.sides{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:22px;align-items:start}
+.colhint{margin:8px 0 10px;font-size:13px}
+.lice{margin:0 0 18px}
+.lice-h{display:flex;align-items:center;gap:8px;margin:0;padding-bottom:6px;border-bottom:2px solid var(--ink);font-size:16px}
+.lice-h .ldot{width:10px;height:10px}
+.listicle{list-style:none;margin:0;padding:0}
+.litem{display:grid;grid-template-columns:1.5em 40px minmax(0,1fr) auto auto;align-items:center;gap:2px;min-height:54px;border-bottom:1px solid var(--line)}
+.lnum{font-family:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif;font-weight:800;font-size:16px;color:var(--muted);text-align:right}
+.litem.on{background:color-mix(in srgb,var(--accent) 32%,transparent);border-radius:12px;border-bottom-color:transparent}
+.focusbtn{border:0;cursor:pointer;border-radius:999px;background:transparent;color:var(--ink);font-weight:700;font-size:13px;padding:6px 10px;min-height:32px;box-shadow:inset 0 0 0 1.5px var(--line)}
+.litem.on .focusbtn{background:var(--accent);color:var(--navy);box-shadow:none}
+.homeadd{display:flex}
+@media (max-width:700px){
+  .sides{grid-template-columns:1fr 1fr;gap:10px}
+  .wrap.boardwide{padding-left:12px;padding-right:12px}
+  .litem{grid-template-columns:1.2em 34px minmax(0,1fr) auto;padding-bottom:4px}
+  .litem .x{grid-column:4;grid-row:1 / span 2;align-self:center;width:30px;height:30px}
+  .litem .focusbtn{grid-column:3;grid-row:2;justify-self:start;margin:0 0 6px}
+  .litem .rt{grid-column:3;grid-row:1}
+  .litem .chk{grid-column:2;grid-row:1}
+  .litem .lnum{grid-column:1;grid-row:1}
+  .lice-h{font-size:14px}
+  .litem .txt,.litem .edit-in{font-size:14px}
 }
 
 /* Tagging and time filter */
@@ -480,9 +520,10 @@ function addItem(cat,text,onHome){
 function removeFromHome(id){
   var it=state.items.find(function(x){return x.id===id;});
   if(!it)return;
-  state.undo={type:'unhome',id:id,status:it.status,onHome:it.onHome};
+  state.undo={type:'unhome',id:id,status:it.status,onHome:it.onHome,planDate:it.planDate,planMins:it.planMins};
   var wasDone=it.status==='done';
   it.status='todo';it.onHome=false;
+  delete it.planDate;delete it.planMins;
   if(state.pickId===id)state.pickId=null;
   save();toast(wasDone?'Back in its list. Your win is kept.':'Back in its list.',true);
 }
@@ -512,7 +553,11 @@ function undoRemove(){
   var u=state.undo;if(!u)return;
   if(u.type==='unhome'){
     var back=state.items.find(function(x){return x.id===u.id;});
-    if(back){back.status=u.status;back.onHome=u.onHome;}
+    if(back){
+      back.status=u.status;back.onHome=u.onHome;
+      if(u.planDate){back.planDate=u.planDate;back.planMins=u.planMins;}
+      else{delete back.planDate;delete back.planMins;}
+    }
     state.undo=null;save();toast('Restored');return;
   }
   if(u.type==='win'){state.wins.splice(Math.min(u.idx,state.wins.length),0,u.w);state.undo=null;save();toast('Restored');return;}
@@ -550,7 +595,8 @@ var ICON={
   trash:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>',
   x:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   chev:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>',
-  back:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>'
+  back:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
+  clock:'<svg viewBox="0 0 26 26" fill="none" aria-hidden="true"><circle cx="13" cy="13" r="10.5" stroke="currentColor" stroke-width="2"/><path d="M13 7.5V13l3.5 2.2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 };
 
 /* ---------- list pieces ---------- */
@@ -627,12 +673,144 @@ function pickHtml(pool){
     '<h2 class="pick-title">'+esc(it.text)+'</h2><p class="pick-from">'+esc(byId[it.cat].name)+'</p>'+
     '<div class="pick-actions">'+primary+'<button type="button" class="btn line" data-action="shuffle">Show another</button></div></section>';
 }
+/* ---------- pomodoro + numbered lists ---------- */
+var POMO_LEN={focus:25*60,short:5*60,long:15*60};
+var POMO_NAME={focus:'Focus',short:'Short break',long:'Long break'};
+var pomo={mode:'focus',running:false,remaining:POMO_LEN.focus,endsAt:0,itemId:null,count:0,day:''};
+function pad2(n){return (n<10?'0':'')+n;}
+function dateKey(t){
+  var d=new Date(t==null?Date.now():t);
+  return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
+}
+function fmtLeft(s){s=Math.max(0,s|0);return pad2(Math.floor(s/60))+':'+pad2(s%60);}
+function planCat(){
+  if(byId.everyday)return 'everyday';
+  return state.cats.length?state.cats[0].id:null;
+}
+function savePomo(){
+  try{localStorage.setItem('nextup-pomo',JSON.stringify({mode:pomo.mode,running:pomo.running,remaining:pomo.remaining,endsAt:pomo.endsAt,itemId:pomo.itemId,count:pomo.count,day:pomo.day}));}catch(e){}
+}
+function focusItem(){
+  return state.items.find(function(i){return i.id===pomo.itemId&&i.onHome&&i.status!=='done'&&byId[i.cat];})||null;
+}
+function completeSession(quiet){
+  pomo.running=false;pomo.endsAt=0;
+  var msg;
+  if(pomo.mode==='focus'){
+    pomo.count++;
+    pomo.mode=pomo.count%4===0?'long':'short';
+    msg=pomo.mode==='long'?'Four focuses done. Take a long break.':'Focus done. Take a short break.';
+  }else{
+    pomo.mode='focus';
+    msg='Break over. Back to the list.';
+  }
+  pomo.remaining=POMO_LEN[pomo.mode];
+  pomo.day=dateKey();
+  savePomo();
+  document.title='Next Up';
+  if(!quiet)toast(msg,false,pomo.mode==='long'?3400:2400);
+}
+function loadPomo(){
+  try{
+    var r=JSON.parse(localStorage.getItem('nextup-pomo')||'null');
+    if(r&&POMO_LEN[r.mode]){
+      pomo.mode=r.mode;pomo.remaining=r.remaining||POMO_LEN[r.mode];pomo.endsAt=r.endsAt||0;
+      pomo.itemId=r.itemId||null;pomo.count=r.count||0;pomo.day=r.day||'';pomo.running=!!r.running;
+    }
+  }catch(e){}
+  var today=dateKey();
+  if(pomo.day!==today){pomo.count=0;pomo.day=today;}
+  if(pomo.running){
+    var left=Math.round((pomo.endsAt-Date.now())/1000);
+    if(left<=0)completeSession(false);
+    else pomo.remaining=left;
+  }else if(!POMO_LEN[pomo.mode]){pomo.mode='focus';pomo.remaining=POMO_LEN.focus;}
+}
+function pomoTick(){
+  if(!pomo.running)return;
+  var left=Math.max(0,Math.round((pomo.endsAt-Date.now())/1000));
+  var el=document.getElementById('pomo-time');
+  if(el)el.textContent=fmtLeft(left);
+  document.title=fmtLeft(left)+' · Next Up';
+  if(left<=0){completeSession(false);render();}
+}
+function openItems(){
+  return state.items.filter(function(i){return i.onHome&&i.status!=='done'&&byId[i.cat];});
+}
+function doneItems(){
+  var rank={};
+  state.wins.forEach(function(w){rank[w.itemId]=w.at;});
+  return state.items.filter(function(i){return i.onHome&&i.status==='done'&&byId[i.cat];}).sort(function(a,b){return (rank[b.id]||0)-(rank[a.id]||0);});
+}
+function liceItem(i,n){
+  var on=pomo.itemId===i.id&&i.status!=='done';
+  var ico=ICON[i.status]||ICON.todo;
+  return '<li class="litem'+(on?' on':'')+'">'+
+    '<span class="lnum">'+n+'</span>'+
+    '<button type="button" class="chk" data-action="slotdone" data-id="'+i.id+'" aria-label="Mark done: '+esc(i.text)+'">'+ico+'</button>'+
+    '<div class="rt">'+(state.editId===i.id?editHtml(i):txtHtml(i))+'</div>'+
+    '<button type="button" class="focusbtn" data-action="focusitem" data-id="'+i.id+'" aria-pressed="'+(on?'true':'false')+'">'+(on?'Now':'Focus')+'</button>'+
+    '<button type="button" class="x" data-action="unhome" data-id="'+i.id+'" aria-label="Remove from Home: '+esc(i.text)+'">'+ICON.x+'</button></li>';
+}
+function listicleHtml(open){
+  var plain=open.filter(function(i){return i.cat==='everyday';});
+  var plainHtml=plain.length?'<ol class="listicle">'+plain.map(function(i,idx){return liceItem(i,idx+1);}).join('')+'</ol>':'';
+  var grouped=state.cats.map(function(c){
+    if(c.id==='everyday')return '';
+    var its=open.filter(function(i){return i.cat===c.id;});
+    if(!its.length)return '';
+    return '<section class="lice" style="--h:'+c.h+'" aria-label="'+esc(c.name)+'"><h3 class="lice-h"><span class="ldot"></span>'+esc(c.name)+'</h3><ol class="listicle">'+
+      its.map(function(i,idx){return liceItem(i,idx+1);}).join('')+'</ol></section>';
+  }).join('');
+  return plainHtml+grouped;
+}
+function doneRow(i){
+  var c=byId[i.cat];if(!c)return '';
+  return '<li class="row" data-status="done" style="--h:'+c.h+'">'+
+    '<button type="button" class="chk" data-action="slotdone" data-id="'+i.id+'" aria-label="Move back to to do: '+esc(i.text)+'">'+ICON.done+'</button>'+
+    '<div class="rt">'+(state.editId===i.id?editHtml(i):txtHtml(i))+(c.id==='everyday'?'':'<span class="cat"><i></i>'+esc(c.name)+'</span>')+'</div>'+
+    '<button type="button" class="x" data-action="unhome" data-id="'+i.id+'" aria-label="Remove from Home: '+esc(i.text)+'">'+ICON.x+'</button></li>';
+}
+function homeAddRow(){
+  var id=planCat(),c=id&&byId[id];
+  if(!c)return '';
+  return '<li class="row ph"><div class="phf homeadd" data-fixed="'+c.id+'"><span class="pc" aria-hidden="true">'+ICON.todo+'</span>'+
+    '<input id="home-add" type="text" placeholder="Add to do" aria-label="Add to To do" autocomplete="off" maxlength="120">'+
+    '<button type="button" class="padd" data-action="add">Add</button></div></li>';
+}
+function pomoHtml(){
+  var it=focusItem(),left=pomo.running?Math.max(0,Math.round((pomo.endsAt-Date.now())/1000)):pomo.remaining;
+  var mins=pomo.mode==='focus'?25:pomo.mode==='short'?5:15;
+  var task=pomo.mode==='focus'?(it?esc(it.text):'Pick one thing from a list'):'Rest. Nothing is due.';
+  var listName=it&&it.cat!=='everyday'?esc(byId[it.cat].name):'';
+  var from=pomo.mode==='focus'?(listName||'25 minutes on a single item, then a short break.'):(it?'Up next: '+esc(it.text):'The list will still be here.');
+  var filled=pomo.mode==='long'?4:(pomo.count%4),dots='',i;
+  for(i=0;i<4;i++)dots+='<i'+(i<filled?' class="on"':'')+'></i>';
+  var runLabel=pomo.running?'Pause':(pomo.remaining<POMO_LEN[pomo.mode]?'Resume':'Start');
+  var runAct=pomo.running?'pomopause':'pomostart';
+  var skip=pomo.mode==='focus'?'':'<button type="button" class="btn line" data-action="pomoskip">Skip break</button>';
+  return '<section class="pomo'+(pomo.mode==='focus'?'':' break')+'" aria-label="Pomodoro">'+
+    '<p class="pomo-kicker">'+POMO_NAME[pomo.mode]+' · '+mins+' min</p>'+
+    '<p class="pomo-time" id="pomo-time">'+fmtLeft(left)+'</p>'+
+    '<p class="pomo-task">'+task+'</p><p class="pomo-from">'+from+'</p>'+
+    '<div class="pomo-actions"><button type="button" class="btn dark" data-action="'+runAct+'">'+runLabel+'</button>'+
+    '<button type="button" class="btn line" data-action="pomoreset">Reset</button>'+skip+'</div>'+
+    '<div class="pdots" aria-label="'+filled+' of 4 focuses toward a long break">'+dots+'</div>'+
+    '<p class="pomo-count">'+pomo.count+' focus'+(pomo.count===1?'':'es')+' today</p></section>';
+}
 function homeView(){
-  var items=homeItems();
+  var open=openItems(),done=doneItems();
+  var lists=listicleHtml(open);
+  var todoBody=lists?lists+'<ul class="rows">'+homeAddRow()+'</ul>':'<p class="empty">Nothing waiting.</p><ul class="rows">'+homeAddRow()+'</ul>';
+  var doneBody=done.length?'<ul class="rows">'+done.map(doneRow).join('')+'</ul>':'<p class="empty">Nothing finished yet.</p>';
+  var noLists=state.cats.length?'':'<p class="hint">Create a list on the Lists screen to get started.</p>';
   return '<header class="top"><h1 class="brand">Next Up</h1><button type="button" class="winpill" data-action="wins" aria-label="Open your wins">WINS</button></header>'+
-    pickHtml(items)+
-    '<p class="hint">Tap a circle once to start, twice to finish.</p>'+
-    (state.cats.length?'':'<p class="hint">Create a list on the Lists screen to get started.</p>')+sections(items,true);
+    pomoHtml()+noLists+
+    '<div class="sides">'+
+      '<section class="tcol todos" aria-label="To do"><div class="sec-h">'+ICON.todo+'<h3>To do</h3><span class="n">'+open.length+'</span></div>'+
+        todoBody+'</section>'+
+      '<section class="tcol dones" aria-label="Done"><div class="sec-h">'+ICON.done+'<h3>Done</h3><span class="n">'+done.length+'</span></div>'+doneBody+'</section>'+
+    '</div>';
 }
 function ideasAvailable(c){
   var have=state.items.filter(function(i){return i.cat===c.id;}).map(function(i){return i.text.trim().toLowerCase();});
@@ -657,6 +835,7 @@ function untaggedCount(){return state.items.filter(function(i){return !i.time&&i
 function listsView(){
   var f=state.timeFilter,filtered=f!=='all',shown=0;
   var blocks=state.cats.map(function(c){
+    if(c.id==='everyday')return '';
     var its=state.items.filter(function(i){return i.cat===c.id&&(!filtered||i.time===f);});
     if(filtered&&!its.length)return '';
     shown+=its.length;
@@ -668,7 +847,8 @@ function listsView(){
       listBody(c,its,filtered)+'</section>';
   }).join('');
   var creator=state.creating?'<div class="newlist"><label class="sr" for="new-list-name">List name</label><input id="new-list-name" type="text" placeholder="Name your list, e.g. Recipes to try" maxlength="40" autocomplete="off"><button type="button" class="pbtn prim" data-action="createlist">Create</button><button type="button" class="pbtn" data-action="cancelcreate">Cancel</button></div>':'';
-  var sub=state.editing?'Tap the bin to remove a list':state.cats.length+' lists. Tap a circle to add an item to Home';
+  var listCount=state.cats.filter(function(c){return c.id!=='everyday';}).length;
+  var sub=state.editing?'Tap the bin to remove a list':listCount+' lists. Tap a circle to add an item to Home';
   var n=untaggedCount();
   var tagBtn='<button type="button" class="pbtn" data-action="tagging"'+(n?' aria-label="Tagging, '+n+(n===1?' item':' items')+' to sort"':'')+'>Tagging'+(n?'<span class="tcount">'+n+'</span>':'')+'</button>';
   var opts=[['all','All'],['10','10 min'],['30','30 min'],['60','60+ min']];
@@ -875,7 +1055,9 @@ function winsView(){
   var arr=Object.keys(by).map(function(k){return by[k];}).sort(function(a,b){return b.n-a.n;}).slice(0,6),max=arr[0].n;
   var bars=arr.map(function(o){
     var c=byId[o.cat];
-    return '<li class="bylist"'+(c?' style="--h:'+c.h+'"':'')+'><span class="bn">'+esc(c?c.name:(o.name||'Removed list'))+'</span><span class="bbar"><b style="width:'+Math.round(o.n/max*100)+'%"></b></span><span class="bc">'+o.n+'</span></li>';
+    var bname=(c&&c.id==='everyday')||o.name==='Everyday To Do List'?'':(c?c.name:(o.name||'Removed list'));
+    if(!bname)return '';
+    return '<li class="bylist"'+(c?' style="--h:'+c.h+'"':'')+'><span class="bn">'+esc(bname)+'</span><span class="bbar"><b style="width:'+Math.round(o.n/max*100)+'%"></b></span><span class="bc">'+o.n+'</span></li>';
   }).join('');
   var today=dayStart(Date.now()),DAY=86400000,LIMIT=60;
   var shown=state.winsMore?W:W.slice(0,LIMIT);
@@ -888,7 +1070,8 @@ function winsView(){
     var rows=g.a.map(function(x){
       var w=x.w,d=new Date(w.at),c=byId[w.cat];
       var when=x.gi<2?d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):x.gi===2?d.toLocaleDateString([],{weekday:'short'}):d.toLocaleDateString([],{day:'numeric',month:'short'});
-      return '<li class="winrow"><span class="wchk" aria-hidden="true">'+ICON.done+'</span><div class="wmain"><span class="wtxt">'+esc(w.text)+'</span><span class="wmeta"><span class="wl"'+(c?' style="--h:'+c.h+'"':'')+'>'+esc(c?c.name:(w.catName||'Removed list'))+'</span> · '+when+'</span></div>'+
+      var wname=(c&&c.id!=='everyday')?c.name:(!c&&w.catName&&w.catName!=='Everyday To Do List'?w.catName:'');
+      return '<li class="winrow"><span class="wchk" aria-hidden="true">'+ICON.done+'</span><div class="wmain"><span class="wtxt">'+esc(w.text)+'</span><span class="wmeta">'+(wname?'<span class="wl"'+(c?' style="--h:'+c.h+'"':'')+'>'+esc(wname)+'</span> · ':'')+when+'</span></div>'+
         '<button type="button" class="x" data-action="removewin" data-id="'+w.id+'" aria-label="Remove this win: '+esc(w.text)+'">'+ICON.x+'</button></li>';
     }).join('');
     return '<section class="winsec" aria-label="'+g.k+'"><div class="sec-h"><h3>'+g.k+'</h3><span class="n">'+g.a.length+'</span></div><ul class="rows">'+rows+'</ul></section>';
@@ -959,9 +1142,34 @@ document.addEventListener('click',function(e){
     }
   }
   else if(a==='setstatus'){setStatus(id,t.getAttribute('data-to'));}
-  else if(a==='remove'){removeItem(id);}
+  else if(a==='remove'){if(pomo.itemId===id){pomo.itemId=null;savePomo();}removeItem(id);}
   else if(a==='undo'){undoRemove();}
   else if(a==='shuffle'){shuffle();}
+  else if(a==='slotdone'){
+    var si=state.items.find(function(i){return i.id===id;});
+    if(si){
+      if(si.status!=='done'&&pomo.itemId===id){pomo.itemId=null;savePomo();}
+      setStatus(id,si.status==='done'?'todo':'done');
+    }
+  }
+  else if(a==='focusitem'){
+    var fi=state.items.find(function(i){return i.id===id&&i.status!=='done';});
+    if(fi){pomo.itemId=id;if(pomo.mode!=='focus'&&!pomo.running){pomo.mode='focus';pomo.remaining=POMO_LEN.focus;}savePomo();}
+  }
+  else if(a==='pomostart'){
+    if(pomo.mode==='focus'&&!focusItem()){toast('Pick one thing from the list');return;}
+    pomo.running=true;pomo.endsAt=Date.now()+pomo.remaining*1000;pomo.day=dateKey();savePomo();
+  }
+  else if(a==='pomopause'){
+    pomo.remaining=Math.max(0,Math.round((pomo.endsAt-Date.now())/1000));
+    pomo.running=false;pomo.endsAt=0;savePomo();document.title='Next Up';
+  }
+  else if(a==='pomoreset'){
+    pomo.running=false;pomo.endsAt=0;pomo.remaining=POMO_LEN[pomo.mode];savePomo();document.title='Next Up';
+  }
+  else if(a==='pomoskip'){
+    pomo.running=false;pomo.mode='focus';pomo.remaining=POMO_LEN.focus;pomo.endsAt=0;savePomo();document.title='Next Up';
+  }
   else if(a==='edit'){state.editId=id;state.refocus='edit-input';}
   else if(a==='tagging'){state.view='tagging';state.cat=null;window.scrollTo(0,0);}
   else if(a==='timefilter'){state.timeFilter=t.getAttribute('data-f');}
@@ -970,7 +1178,7 @@ document.addEventListener('click',function(e){
     if(ti){var v=t.getAttribute('data-t');if(v)ti.time=v;else delete ti.time;save();if(t.classList.contains('tbtn'))state.refocus='tag-first';}
   }
   else if(a==='tagskip'){state.tagSkipped.push(id);state.refocus='tag-first';}
-  else if(a==='unhome'){removeFromHome(id);}
+  else if(a==='unhome'){if(pomo.itemId===id){pomo.itemId=null;savePomo();}removeFromHome(id);}
   else if(a==='wins'){state.view='wins';state.cat=null;window.scrollTo(0,0);}
   else if(a==='removewin'){removeWin(id);}
   else if(a==='morewins'){state.winsMore=true;}
@@ -996,8 +1204,9 @@ function submitAdd(box){
   var inp=box.querySelector('input[type=text]');
   if(!inp||!inp.value.trim())return;
   var cat=box.getAttribute('data-fixed');
-  addItem(cat,inp.value,false);
-  state.refocus='ph-'+cat+'-0';
+  var onHome=box.classList.contains('homeadd');
+  addItem(cat,inp.value,onHome);
+  state.refocus=onHome?'home-add':'ph-'+cat+'-0';
   render();
 }
 document.addEventListener('keydown',function(e){
@@ -1120,7 +1329,9 @@ function endDrag(commit){
     if(commit){
       var map={};state.cats.forEach(function(c){map[c.id]=c;});
       var next=[].slice.call(document.querySelectorAll('.lgrid .lblock')).map(function(b){return map[b.getAttribute('data-cat')];}).filter(Boolean);
-      if(next.length===state.cats.length&&next.some(function(c,i){return c!==state.cats[i];})){state.cats=next;save();toast('Order saved');}
+      var hidden=state.cats.filter(function(c){return c.id==='everyday';});
+      var visible=state.cats.filter(function(c){return c.id!=='everyday';});
+      if(next.length===visible.length&&next.some(function(c,i){return c!==visible[i];})){state.cats=next.concat(hidden);save();toast('Order saved');}
     }
     render();
   }
@@ -1211,6 +1422,9 @@ dbOpen().then(function(db){DB=db;return dbTx('readonly',function(st){return st.g
   DB=null;state.persist=false;state.mediaReady=true;if(state.view==='vision')render();
 });
 
+loadPomo();
+setInterval(pomoTick,1000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)pomoTick();});
 render();
 })();
 </script>
