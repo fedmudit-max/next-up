@@ -108,9 +108,9 @@ button.txt{background:none;border:0;padding:0;margin:0;text-align:left;width:100
 .ph .padd{display:none;flex:none;border:0;background:var(--ink);color:var(--bg);border-radius:999px;padding:7px 14px;font-weight:600;font-size:13px;cursor:pointer;min-height:34px}
 .ph:focus-within .padd,.ph input:not(:placeholder-shown)~.padd{display:inline-block}
 
-/* Lists overview: every list visible, two columns */
-.lgrid{column-count:2;column-gap:28px}
-.lblock{break-inside:avoid;-webkit-column-break-inside:avoid;display:inline-block;width:100%;margin:0 0 30px}
+/* Lists overview: every list visible, two columns side by side, including on a phone */
+.lgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px 24px;align-items:start;min-width:0;max-width:100%}
+.lblock{break-inside:avoid;display:block;width:100%;min-width:0;max-width:100%;margin:0}
 .lhead-row{display:flex;align-items:center;gap:6px;border-bottom:2px solid var(--ink);padding-bottom:8px}
 .lhead{display:flex;align-items:center;gap:10px;flex:1;min-width:0;text-align:left;border:0;background:transparent;padding:0;cursor:pointer;min-height:36px}
 .ldot{flex:none;width:14px;height:14px;border-radius:50%;background:hsl(var(--h) var(--cs) var(--cl))}
@@ -127,13 +127,18 @@ button.txt{background:none;border:0;padding:0;margin:0;text-align:left;width:100
 .lblock .x svg{width:15px;height:15px}
 .lblock .ph input{font-size:15px;min-height:42px;padding:6px 0}
 .lblock .ph .padd{padding:6px 11px;min-height:30px;font-size:12px}
-@media (max-width:640px){
-  .lgrid{column-count:1;column-gap:0}
-}
-@media (max-width:480px){
-  .lhead{gap:6px}
-  .lname{font-size:16px}
-  .lblock .txt{font-size:14px}
+@media (max-width:700px){
+  .lgrid{gap:16px 8px}
+  .lhead{gap:4px}
+  .lname{font-size:14px}
+  .lcount{font-size:11px}
+  .ldot{width:8px;height:8px}
+  .lblock .row{min-height:40px;gap:0}
+  .lblock .chk,.lblock .ph .pc{width:26px;height:26px;margin-left:0}
+  .lblock .chk svg,.lblock .ph .pc svg{width:16px;height:16px}
+  .lblock .x{width:22px;height:22px}
+  .lblock .txt,.lblock .edit-in,.lblock .ph input{font-size:13px}
+  .lblock .ph input{min-height:32px;padding:4px 0}
   .lhead svg{display:none}
 }
 
@@ -204,7 +209,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;-webkit-user-select:none
   .bcol .pbtn{padding:8px 12px;min-height:36px;font-size:13px}
 }
 
-/* Home: To do (Daily, then Normal) on the left, Done on the right, including on a phone. */
+/* Home: To do (Daily, Real Shit, then Weekend) on the left, Done on the right, including on a phone. */
 .sides{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:18px;align-items:start;min-width:0;max-width:100%}
 .tcol{min-width:0;max-width:100%}
 .lice{margin:14px 0 0;min-width:0;max-width:100%}
@@ -212,6 +217,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;-webkit-user-select:none
 .lice-h .ldot{width:10px;height:10px}
 .lice.daily .ldot{background:var(--accent);box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 35%,transparent)}
 .lice.normal .ldot{background:var(--muted)}
+.lice.weekend .ldot{background:hsl(210 75% 58%)}
 .listicle{list-style:none;margin:0;padding:0;min-width:0}
 .litem{display:grid;grid-template-columns:1.5em 40px minmax(0,1fr) auto;align-items:center;gap:2px;min-height:54px;border-bottom:1px solid var(--line);min-width:0;max-width:100%}
 .litem .rt,.litem .txt{min-width:0;max-width:100%}
@@ -482,7 +488,7 @@ function setStatus(id,to){
   it.status=to;if(to!=='todo')it.onHome=true;
   var msg=!wasHome&&it.onHome?'Moved to Home as '+LABEL[to]:'Moved to '+LABEL[to],ms;
   if(to==='done'){
-    state.wins.push({id:uid(),itemId:it.id,text:it.text,cat:it.cat,daily:!!it.daily,catName:it.daily?'Daily':(byId[it.cat]?byId[it.cat].name:''),at:Date.now()});
+    state.wins.push({id:uid(),itemId:it.id,text:it.text,cat:it.cat,daily:!!it.daily,weekend:!!it.weekend,catName:it.daily?'Daily':it.weekend?'Weekend':(byId[it.cat]?byId[it.cat].name:''),at:Date.now()});
     msg=winMessage(state.wins.length);ms=WIN_TEXT[state.wins.length]?3400:2400;state.popId=it.id;
   }else if(was==='done'){
     var li=-1;
@@ -515,21 +521,40 @@ function removeWin(id){
   state.undo={type:'win',w:state.wins[idx],idx:idx};
   state.wins.splice(idx,1);save();toast('Win removed',true);
 }
-function addItem(cat,text,onHome,daily){
+function addItem(cat,text,onHome,kind){
   text=text.trim();if(!text)return;
-  var item={id:uid(),cat:cat,text:text,status:'todo',onHome:!!onHome||!!daily};
-  if(daily)item.daily=true;
+  var item={id:uid(),cat:cat,text:text,status:'todo',onHome:!!onHome||kind==='daily'||kind==='weekend'};
+  if(kind==='daily')item.daily=true;
+  if(kind==='weekend')item.weekend=true;
   state.items.push(item);
-  state.lastCat=cat;save();toast(daily?'Added to Daily':onHome?'Added to To do':'Added to the list');
+  state.lastCat=cat;save();toast(kind==='daily'?'Added to Daily':kind==='weekend'?'Added to Weekend':onHome?'Added to To do':'Added to the list');
 }
-/* Daily tasks stay on Home. Finished ones return to To do the next morning. The win from yesterday stays. */
+function lastWinAt(id){
+  var last=0;
+  state.wins.forEach(function(w){if(w.itemId===id&&w.at>last)last=w.at;});
+  return last;
+}
+/* Monday 00:00 of the week that contains this moment. Weekend tasks finished Sat or Sun come back then. */
+function mondayStart(t){
+  var d=new Date(t);d.setHours(0,0,0,0);
+  d.setDate(d.getDate()-((d.getDay()+6)%7));
+  return d.getTime();
+}
+/* Daily tasks return the next morning. Weekend tasks return on Monday. The win stays. */
 function resetDaily(){
   var today=dayStart(Date.now()),changed=false;
   state.items.forEach(function(i){
     if(!i.daily||i.status!=='done')return;
-    var last=0;
-    state.wins.forEach(function(w){if(w.itemId===i.id&&w.at>last)last=w.at;});
-    if(last<today){i.status='todo';i.onHome=true;changed=true;}
+    if(lastWinAt(i.id)<today){i.status='todo';i.onHome=true;changed=true;}
+  });
+  if(changed)save();
+  return changed;
+}
+function resetWeekend(){
+  var start=mondayStart(Date.now()),changed=false;
+  state.items.forEach(function(i){
+    if(!i.weekend||i.status!=='done')return;
+    if(lastWinAt(i.id)<start){i.status='todo';i.onHome=true;changed=true;}
   });
   if(changed)save();
   return changed;
@@ -539,6 +564,14 @@ function armDailyReset(){
   setTimeout(function(){
     if(resetDaily()&&state.view==='home')render();
     armDailyReset();
+  },Math.max(1000,wait));
+}
+function armWeekendReset(){
+  var next=new Date(mondayStart(Date.now()));next.setDate(next.getDate()+7);
+  var wait=next.getTime()-Date.now()+800;
+  setTimeout(function(){
+    if(resetWeekend()&&state.view==='home')render();
+    armWeekendReset();
   },Math.max(1000,wait));
 }
 /* Home: take an item off the board. It stays on its list, ready to be queued again. A win already earned is kept. */
@@ -728,14 +761,21 @@ function dailySection(items){
 }
 function normalSection(items){
   var list=items.length?'<ol class="listicle">'+items.map(function(i,idx){return liceItem(i,idx+1);}).join('')+'</ol>':'';
-  return '<section class="lice normal" aria-label="Normal"><h3 class="lice-h"><span class="ldot"></span>Normal</h3>'+list+
+  return '<section class="lice normal" aria-label="Real Shit"><h3 class="lice-h"><span class="ldot"></span>Real Shit</h3>'+list+
     '<ul class="rows">'+homeAddRow()+'</ul></section>';
+}
+function weekendSection(items){
+  var list=items.length?'<ol class="listicle">'+items.map(function(i,idx){return liceItem(i,idx+1);}).join('')+'</ol>':'';
+  return '<section class="lice weekend" aria-label="Weekend"><h3 class="lice-h"><span class="ldot"></span>Weekend</h3>'+list+
+    '<ul class="rows"><li class="row ph"><div class="phf homeadd" data-fixed="'+esc(planCat()||'')+'" data-weekend="1"><span class="pc" aria-hidden="true">'+ICON.todo+'</span>'+
+    '<input id="weekend-add" type="text" placeholder="Add a weekend task" aria-label="Add a weekend task" autocomplete="off" maxlength="120">'+
+    '<button type="button" class="padd" data-action="add">Add</button></div></li></ul></section>';
 }
 function doneRow(i){
   var c=byId[i.cat];if(!c)return '';
   return '<li class="row" data-status="done" style="--h:'+c.h+'">'+
     '<button type="button" class="chk" data-action="slotdone" data-id="'+i.id+'" aria-label="Move back to to do: '+esc(i.text)+'">'+ICON.done+'</button>'+
-    '<div class="rt">'+(state.editId===i.id?editHtml(i):txtHtml(i))+(i.daily?'<span class="cat"><i></i>Daily</span>':(c.id==='everyday'?'':'<span class="cat"><i></i>'+esc(c.name)+'</span>'))+'</div>'+
+    '<div class="rt">'+(state.editId===i.id?editHtml(i):txtHtml(i))+(i.daily?'<span class="cat"><i></i>Daily</span>':i.weekend?'<span class="cat"><i></i>Weekend</span>':(c.id==='everyday'?'':'<span class="cat"><i></i>'+esc(c.name)+'</span>'))+'</div>'+
     '<button type="button" class="x" data-action="unhome" data-id="'+i.id+'" aria-label="Remove from Home: '+esc(i.text)+'">'+ICON.x+'</button></li>';
 }
 function homeAddRow(){
@@ -748,14 +788,15 @@ function homeAddRow(){
 function homeView(){
   var open=openItems(),done=doneItems();
   var daily=open.filter(function(i){return i.daily;});
-  var normal=open.filter(function(i){return !i.daily;});
-  var todoBody=dailySection(daily)+normalSection(normal);
+  var weekend=open.filter(function(i){return i.weekend;});
+  var normal=open.filter(function(i){return !i.daily&&!i.weekend;});
+  var todoBody=dailySection(daily)+normalSection(normal)+weekendSection(weekend);
   var doneBody=done.length?'<ul class="rows">'+done.map(doneRow).join('')+'</ul>':'<p class="empty">Nothing finished yet.</p>';
   var noLists=state.cats.length?'':'<p class="hint">Create a list on the Lists screen to get started.</p>';
   return '<header class="top"><h1 class="brand">Next Up</h1><button type="button" class="winpill" data-action="wins" aria-label="Open your wins">WINS</button></header>'+
     noLists+
     '<div class="sides">'+
-      '<section class="tcol todos" aria-label="To do"><div class="sec-h">'+ICON.todo+'<h3>To do</h3><span class="n">'+open.length+'</span></div>'+
+      '<section class="tcol todos" aria-label="To do"><div class="sec-h"><h3>To do</h3><span class="n">'+open.length+'</span></div>'+
         todoBody+'</section>'+
       '<section class="tcol dones" aria-label="Done"><div class="sec-h">'+ICON.done+'<h3>Done</h3><span class="n">'+done.length+'</span></div>'+doneBody+'</section>'+
     '</div>';
@@ -999,11 +1040,11 @@ function winsView(){
     ?'<div class="wstat"><p>Days in a row</p><strong>'+st.cur+'</strong></div>'
     :'<div class="wstat"><p>Best streak</p><strong>'+(st.best||'-')+'</strong></div>';
   var ms=[1,10,25,50,100].map(function(n){return '<span class="ms'+(total>=n?' on':'')+'">'+(n===1?'First win':n)+'</span>';}).join('');
-  var by={};W.forEach(function(w){var key=(w.daily||w.catName==='Daily')?'daily':w.cat;var o=by[key]||(by[key]={n:0,name:key==='daily'?'Daily':w.catName,cat:w.cat});o.n++;});
+  var by={};W.forEach(function(w){var key=(w.daily||w.catName==='Daily')?'daily':(w.weekend||w.catName==='Weekend')?'weekend':w.cat;var o=by[key]||(by[key]={n:0,name:key==='daily'?'Daily':key==='weekend'?'Weekend':w.catName,cat:w.cat});o.n++;});
   var arr=Object.keys(by).map(function(k){return by[k];}).sort(function(a,b){return b.n-a.n;}).slice(0,6),max=arr[0].n;
   var bars=arr.map(function(o){
     var c=byId[o.cat];
-    var bname=o.name==='Daily'?'Daily':((c&&c.id==='everyday')||o.name==='Everyday To Do List'?'':(c?c.name:(o.name||'Removed list')));
+    var bname=o.name==='Daily'?'Daily':o.name==='Weekend'?'Weekend':((c&&c.id==='everyday')||o.name==='Everyday To Do List'?'':(c?c.name:(o.name||'Removed list')));
     if(!bname)return '';
     return '<li class="bylist"'+(c?' style="--h:'+c.h+'"':'')+'><span class="bn">'+esc(bname)+'</span><span class="bbar"><b style="width:'+Math.round(o.n/max*100)+'%"></b></span><span class="bc">'+o.n+'</span></li>';
   }).join('');
@@ -1018,7 +1059,7 @@ function winsView(){
     var rows=g.a.map(function(x){
       var w=x.w,d=new Date(w.at),c=byId[w.cat];
       var when=x.gi<2?d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):x.gi===2?d.toLocaleDateString([],{weekday:'short'}):d.toLocaleDateString([],{day:'numeric',month:'short'});
-      var wname=w.daily||w.catName==='Daily'?'Daily':((c&&c.id!=='everyday')?c.name:(!c&&w.catName&&w.catName!=='Everyday To Do List'?w.catName:''));
+      var wname=w.daily||w.catName==='Daily'?'Daily':w.weekend||w.catName==='Weekend'?'Weekend':((c&&c.id!=='everyday')?c.name:(!c&&w.catName&&w.catName!=='Everyday To Do List'?w.catName:''));
       return '<li class="winrow"><span class="wchk" aria-hidden="true">'+ICON.done+'</span><div class="wmain"><span class="wtxt">'+esc(w.text)+'</span><span class="wmeta">'+(wname?'<span class="wl"'+(c?' style="--h:'+c.h+'"':'')+'>'+esc(wname)+'</span> · ':'')+when+'</span></div>'+
         '<button type="button" class="x" data-action="removewin" data-id="'+w.id+'" aria-label="Remove this win: '+esc(w.text)+'">'+ICON.x+'</button></li>';
     }).join('');
@@ -1107,7 +1148,7 @@ document.addEventListener('click',function(e){
   else if(a==='tagskip'){state.tagSkipped.push(id);state.refocus='tag-first';}
   else if(a==='unhome'){
     var ui=state.items.find(function(i){return i.id===id;});
-    if(ui&&ui.daily)removeItem(id);else removeFromHome(id);
+    if(ui&&(ui.daily||ui.weekend))removeItem(id);else removeFromHome(id);
   }
   else if(a==='wins'){state.view='wins';state.cat=null;window.scrollTo(0,0);}
   else if(a==='removewin'){removeWin(id);}
@@ -1135,9 +1176,9 @@ function submitAdd(box){
   if(!inp||!inp.value.trim())return;
   var cat=box.getAttribute('data-fixed');
   var onHome=box.classList.contains('homeadd');
-  var daily=box.getAttribute('data-daily')==='1';
-  addItem(cat,inp.value,onHome,daily);
-  state.refocus=daily?'daily-add':(onHome?'home-add':'ph-'+cat+'-0');
+  var kind=box.getAttribute('data-daily')==='1'?'daily':box.getAttribute('data-weekend')==='1'?'weekend':'';
+  addItem(cat,inp.value,onHome,kind);
+  state.refocus=kind==='daily'?'daily-add':kind==='weekend'?'weekend-add':(onHome?'home-add':'ph-'+cat+'-0');
   render();
 }
 document.addEventListener('keydown',function(e){
@@ -1355,9 +1396,13 @@ dbOpen().then(function(db){DB=db;return dbTx('readonly',function(st){return st.g
 
 try{localStorage.removeItem('nextup-pomo');}catch(e){}
 resetDaily();
+resetWeekend();
 armDailyReset();
+armWeekendReset();
 document.addEventListener('visibilitychange',function(){
-  if(document.visibilityState==='visible'&&resetDaily()&&state.view==='home')render();
+  if(document.visibilityState!=='visible')return;
+  var changed=resetDaily()||resetWeekend();
+  if(changed&&state.view==='home')render();
 });
 render();
 })();
