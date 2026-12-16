@@ -787,7 +787,7 @@ function dailySection(items){
 }
 function normalSection(items){
   var list=items.length?'<ol class="listicle">'+items.map(function(i,idx){return liceItem(i,idx+1);}).join('')+'</ol>':'';
-  return '<section class="lice normal" aria-label="Real Work"><h3 class="lice-h"><span class="ldot"></span>Real Work</h3>'+list+
+  return '<section class="lice normal" aria-label="Real Work"><h3 class="lice-h"><span class="ldot"></span>Real Work (max 5)</h3>'+list+
     '<ul class="rows">'+homeAddRow()+'</ul></section>';
 }
 function weekendSection(items){
