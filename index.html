@@ -209,7 +209,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;-webkit-user-select:none
   .bcol .pbtn{padding:8px 12px;min-height:36px;font-size:13px}
 }
 
-/* Home: To do (Daily, Real Shit, then Weekend) on the left, Done on the right, including on a phone. */
+/* Home: To do (Daily, Real Work, then Weekend) on the left, Done on the right, including on a phone. */
 .sides{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:18px;align-items:start;min-width:0;max-width:100%}
 .tcol{min-width:0;max-width:100%}
 .lice{margin:14px 0 0;min-width:0;max-width:100%}
@@ -367,6 +367,7 @@ var CATS=[
  {id:'ideas',name:'Ideas',q:'What is worth remembering?',common:'Write down an idea before you forget it'},
  {id:'dreams',name:'Dreams',q:'What do you want your life to look like?',common:'Write down one dream you have never said out loud'},
  {id:'everyday',name:'Everyday To Do List',q:'What needs doing today?',common:'Plan your day in five minutes'},
+ {id:'weekend',name:'Weekend',q:'What will you do this Saturday and Sunday?'},
  {id:'family',name:'Family & Friends',q:'Who would love to hear from you?',common:'Call someone'},
  {id:'interest',name:'Interests',q:'What pulls your attention?',common:'Try a hobby you have never tried'},
  {id:'passion',name:'Passions',q:'What would you do for free?',common:'Spend an hour on something you love'},
@@ -435,6 +436,15 @@ var state={view:'home',cat:null,lastCat:null,pickId:null,flash:false,refocus:nul
     state.cats=CATS.map(clone);
   }
   reindex();
+  /* Weekend is a real list. Add it once for people who already have saved lists. */
+  if(state.seeded.indexOf('weekend')<0){
+    if(!byId.weekend){
+      var wk=null;CATS.forEach(function(c){if(c.id==='weekend')wk=c;});
+      if(wk){state.cats.unshift(clone(wk));reindex();}
+    }
+    state.seeded.push('weekend');
+  }
+  state.items.forEach(function(i){if(i&&i.weekend){i.cat='weekend';delete i.weekend;}});
   state.items=state.items.filter(function(i){return byId[i.cat];});
   /* the wins log: older saved data has none, so anything already finished is counted once */
   state.wins=saved&&Array.isArray(saved.wins)?saved.wins:state.items.filter(function(i){return i.status==='done';}).map(function(i){
@@ -534,12 +544,6 @@ function lastWinAt(id){
   state.wins.forEach(function(w){if(w.itemId===id&&w.at>last)last=w.at;});
   return last;
 }
-/* Monday 00:00 of the week that contains this moment. Weekend tasks finished Sat or Sun come back then. */
-function mondayStart(t){
-  var d=new Date(t);d.setHours(0,0,0,0);
-  d.setDate(d.getDate()-((d.getDay()+6)%7));
-  return d.getTime();
-}
 /* Daily tasks return the next morning. Weekend tasks return on Monday. The win stays. */
 function resetDaily(){
   var today=dayStart(Date.now()),changed=false;
@@ -550,14 +554,37 @@ function resetDaily(){
   if(changed)save();
   return changed;
 }
-function resetWeekend(){
-  var start=mondayStart(Date.now()),changed=false;
+function isWeekendNow(t){
+  var day=new Date(t==null?Date.now():t).getDay();
+  return day===6||day===0;
+}
+/* Saturday 00:00 of the weekend that contains this moment, or the Saturday just gone. */
+function thisSaturday(t){
+  var d=new Date(t==null?Date.now():t);d.setHours(0,0,0,0);
+  d.setDate(d.getDate()-(d.getDay()===6?0:d.getDay()+1));
+  return d.getTime();
+}
+/* The list lives on Lists on weekdays. Saturday midnight it moves to Home for two days, and Monday midnight it moves back. Finished tasks are ready again for the next weekend. */
+function placeWeekend(){
+  var on=isWeekendNow(),sat=thisSaturday(),changed=false;
   state.items.forEach(function(i){
-    if(!i.weekend||i.status!=='done')return;
-    if(lastWinAt(i.id)<start){i.status='todo';i.onHome=true;changed=true;}
+    if(i.cat!=='weekend')return;
+    if(on){
+      if(i.status==='done'&&lastWinAt(i.id)<sat){i.status='todo';changed=true;}
+      if(!i.onHome){i.onHome=true;changed=true;}
+    }else{
+      if(i.status==='done'){i.status='todo';changed=true;}
+      if(i.onHome){i.onHome=false;changed=true;}
+    }
   });
   if(changed)save();
   return changed;
+}
+function nextWeekendBoundary(t){
+  var d=new Date(t==null?Date.now():t);d.setHours(0,0,0,0);
+  var day=d.getDay();
+  d.setDate(d.getDate()+(day===6?2:day===0?1:(6-day)));
+  return d.getTime();
 }
 function armDailyReset(){
   var wait=dayStart(Date.now())+86400000-Date.now()+800;
@@ -566,12 +593,11 @@ function armDailyReset(){
     armDailyReset();
   },Math.max(1000,wait));
 }
-function armWeekendReset(){
-  var next=new Date(mondayStart(Date.now()));next.setDate(next.getDate()+7);
-  var wait=next.getTime()-Date.now()+800;
+function armWeekendMove(){
+  var wait=nextWeekendBoundary()-Date.now()+800;
   setTimeout(function(){
-    if(resetWeekend()&&state.view==='home')render();
-    armWeekendReset();
+    if(placeWeekend()&&(state.view==='home'||state.view==='lists'||state.view==='list'))render();
+    armWeekendMove();
   },Math.max(1000,wait));
 }
 /* Home: take an item off the board. It stays on its list, ready to be queued again. A win already earned is kept. */
@@ -761,13 +787,14 @@ function dailySection(items){
 }
 function normalSection(items){
   var list=items.length?'<ol class="listicle">'+items.map(function(i,idx){return liceItem(i,idx+1);}).join('')+'</ol>':'';
-  return '<section class="lice normal" aria-label="Real Shit"><h3 class="lice-h"><span class="ldot"></span>Real Shit</h3>'+list+
+  return '<section class="lice normal" aria-label="Real Work"><h3 class="lice-h"><span class="ldot"></span>Real Work</h3>'+list+
     '<ul class="rows">'+homeAddRow()+'</ul></section>';
 }
 function weekendSection(items){
+  if(!isWeekendNow()||!byId.weekend)return '';
   var list=items.length?'<ol class="listicle">'+items.map(function(i,idx){return liceItem(i,idx+1);}).join('')+'</ol>':'';
   return '<section class="lice weekend" aria-label="Weekend"><h3 class="lice-h"><span class="ldot"></span>Weekend</h3>'+list+
-    '<ul class="rows"><li class="row ph"><div class="phf homeadd" data-fixed="'+esc(planCat()||'')+'" data-weekend="1"><span class="pc" aria-hidden="true">'+ICON.todo+'</span>'+
+    '<ul class="rows"><li class="row ph"><div class="phf homeadd" data-fixed="weekend"><span class="pc" aria-hidden="true">'+ICON.todo+'</span>'+
     '<input id="weekend-add" type="text" placeholder="Add a weekend task" aria-label="Add a weekend task" autocomplete="off" maxlength="120">'+
     '<button type="button" class="padd" data-action="add">Add</button></div></li></ul></section>';
 }
@@ -775,7 +802,7 @@ function doneRow(i){
   var c=byId[i.cat];if(!c)return '';
   return '<li class="row" data-status="done" style="--h:'+c.h+'">'+
     '<button type="button" class="chk" data-action="slotdone" data-id="'+i.id+'" aria-label="Move back to to do: '+esc(i.text)+'">'+ICON.done+'</button>'+
-    '<div class="rt">'+(state.editId===i.id?editHtml(i):txtHtml(i))+(i.daily?'<span class="cat"><i></i>Daily</span>':i.weekend?'<span class="cat"><i></i>Weekend</span>':(c.id==='everyday'?'':'<span class="cat"><i></i>'+esc(c.name)+'</span>'))+'</div>'+
+    '<div class="rt">'+(state.editId===i.id?editHtml(i):txtHtml(i))+(i.daily?'<span class="cat"><i></i>Daily</span>':(c.id==='everyday'?'':'<span class="cat"><i></i>'+esc(c.name)+'</span>'))+'</div>'+
     '<button type="button" class="x" data-action="unhome" data-id="'+i.id+'" aria-label="Remove from Home: '+esc(i.text)+'">'+ICON.x+'</button></li>';
 }
 function homeAddRow(){
@@ -788,8 +815,8 @@ function homeAddRow(){
 function homeView(){
   var open=openItems(),done=doneItems();
   var daily=open.filter(function(i){return i.daily;});
-  var weekend=open.filter(function(i){return i.weekend;});
-  var normal=open.filter(function(i){return !i.daily&&!i.weekend;});
+  var weekend=open.filter(function(i){return i.cat==='weekend';});
+  var normal=open.filter(function(i){return !i.daily&&i.cat!=='weekend';});
   var todoBody=dailySection(daily)+normalSection(normal)+weekendSection(weekend);
   var doneBody=done.length?'<ul class="rows">'+done.map(doneRow).join('')+'</ul>':'<p class="empty">Nothing finished yet.</p>';
   var noLists=state.cats.length?'':'<p class="hint">Create a list on the Lists screen to get started.</p>';
@@ -824,7 +851,7 @@ function untaggedCount(){return state.items.filter(function(i){return !i.time&&i
 function listsView(){
   var f=state.timeFilter,filtered=f!=='all',shown=0;
   var blocks=state.cats.map(function(c){
-    if(c.id==='everyday')return '';
+    if(c.id==='everyday'||(c.id==='weekend'&&isWeekendNow()))return '';
     var its=state.items.filter(function(i){return i.cat===c.id&&(!filtered||i.time===f);});
     if(filtered&&!its.length)return '';
     shown+=its.length;
@@ -836,7 +863,7 @@ function listsView(){
       listBody(c,its,filtered)+'</section>';
   }).join('');
   var creator=state.creating?'<div class="newlist"><label class="sr" for="new-list-name">List name</label><input id="new-list-name" type="text" placeholder="Name your list, e.g. Recipes to try" maxlength="40" autocomplete="off"><button type="button" class="pbtn prim" data-action="createlist">Create</button><button type="button" class="pbtn" data-action="cancelcreate">Cancel</button></div>':'';
-  var listCount=state.cats.filter(function(c){return c.id!=='everyday';}).length;
+  var listCount=state.cats.filter(function(c){return c.id!=='everyday'&&!(c.id==='weekend'&&isWeekendNow());}).length;
   var sub=state.editing?'Tap the bin to remove a list':listCount+' lists. Tap a circle to add an item to Home';
   var n=untaggedCount();
   var tagBtn='<button type="button" class="pbtn" data-action="tagging"'+(n?' aria-label="Tagging, '+n+(n===1?' item':' items')+' to sort"':'')+'>Tagging'+(n?'<span class="tcount">'+n+'</span>':'')+'</button>';
@@ -1126,7 +1153,8 @@ document.addEventListener('click',function(e){
   else if(a==='cycle'){
     var it=state.items.find(function(i){return i.id===id;});
     if(it){
-      if(!it.onHome&&it.status==='todo'){it.onHome=true;save();toast('Added to Home, in To do');}
+      if(it.cat==='weekend'&&!isWeekendNow()){toast('Weekend moves to Home on Saturday');}
+      else if(!it.onHome&&it.status==='todo'){it.onHome=true;save();toast('Added to Home, in To do');}
       else setStatus(id,NEXT[it.status]);
     }
   }
@@ -1148,7 +1176,7 @@ document.addEventListener('click',function(e){
   else if(a==='tagskip'){state.tagSkipped.push(id);state.refocus='tag-first';}
   else if(a==='unhome'){
     var ui=state.items.find(function(i){return i.id===id;});
-    if(ui&&(ui.daily||ui.weekend))removeItem(id);else removeFromHome(id);
+    if(ui&&(ui.daily||ui.cat==='weekend'))removeItem(id);else removeFromHome(id);
   }
   else if(a==='wins'){state.view='wins';state.cat=null;window.scrollTo(0,0);}
   else if(a==='removewin'){removeWin(id);}
@@ -1301,8 +1329,8 @@ function endDrag(commit){
     if(commit){
       var map={};state.cats.forEach(function(c){map[c.id]=c;});
       var next=[].slice.call(document.querySelectorAll('.lgrid .lblock')).map(function(b){return map[b.getAttribute('data-cat')];}).filter(Boolean);
-      var hidden=state.cats.filter(function(c){return c.id==='everyday';});
-      var visible=state.cats.filter(function(c){return c.id!=='everyday';});
+      var hidden=state.cats.filter(function(c){return c.id==='everyday'||(c.id==='weekend'&&isWeekendNow());});
+      var visible=state.cats.filter(function(c){return c.id!=='everyday'&&!(c.id==='weekend'&&isWeekendNow());});
       if(next.length===visible.length&&next.some(function(c,i){return c!==visible[i];})){state.cats=next.concat(hidden);save();toast('Order saved');}
     }
     render();
@@ -1396,13 +1424,13 @@ dbOpen().then(function(db){DB=db;return dbTx('readonly',function(st){return st.g
 
 try{localStorage.removeItem('nextup-pomo');}catch(e){}
 resetDaily();
-resetWeekend();
+placeWeekend();
 armDailyReset();
-armWeekendReset();
+armWeekendMove();
 document.addEventListener('visibilitychange',function(){
   if(document.visibilityState!=='visible')return;
-  var changed=resetDaily()||resetWeekend();
-  if(changed&&state.view==='home')render();
+  var changed=resetDaily()||placeWeekend();
+  if(changed&&(state.view==='home'||state.view==='lists'||state.view==='list'))render();
 });
 render();
 })();
