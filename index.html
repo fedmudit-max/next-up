@@ -63,6 +63,7 @@ h1,h2,h3{font-family:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif;margi
 @keyframes swap{from{opacity:.4;transform:translateY(6px)}to{opacity:1;transform:none}}
 
 .hint{margin:4px 0 0;font-size:14px;color:var(--muted)}
+.uhint{margin:3px 0 0;font-size:11px;line-height:1.2;color:var(--muted);font-weight:500}
 
 
 /* Section headings */
@@ -144,7 +145,6 @@ button.txt{background:none;border:0;padding:0;margin:0;text-align:left;width:100
 
 /* Reorder lists by dragging */
 .lhead{cursor:grab;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-.dragtip{margin:-10px 0 20px}
 .lblock.drag-ghost{position:fixed;left:0;top:0;z-index:950;margin:0;display:block;box-sizing:content-box;padding:10px 12px;pointer-events:none;background:var(--bg);border-radius:14px;box-shadow:0 14px 34px rgba(0,0,0,.3);transform-origin:0 0;will-change:transform}
 body.dragging,body.dragging *{cursor:grabbing!important;-webkit-user-select:none;user-select:none}
 
@@ -484,13 +484,14 @@ var UI={
     startHint:'Create a list on the Lists screen to get started.',
     wins:'WINS',openWins:'Open your wins',
     ideasHide:'Hide ideas',ideasGet:'Get ideas',ideasFor:'Ideas for {name}',ideasDone:'You have added every idea we have for this list. Add your own below.',ideasMore:'Show different ideas',ideasAdd:'Add to {name}',
-    editMode:'Tap the bin to remove a list',listsSub:'{n} lists. Tap a circle to add an item to Home',
+    editMode:'Tap the bin to remove a list',listsSub:'Tap circle → Home',
+    hintToDone:'Tap circle → Done',hintToTodo:'Tap circle → To do',hintDaily:'Back from Done tomorrow',
     tagAria:'Tagging, {n} to sort',tagging:'Tagging',
     all:'All',min10:'10 min',min30:'30 min',min60:'60+ min',byTime:'Show items by time',
     noTag:'{n} have no tag yet. ',noTag1:'{n} has no tag yet. ',openTag:'Open Tagging',
     noLists:'No lists yet. Tap New list to create one.',nothingTagged:'Nothing is tagged {time} yet.',
     allLists:'All lists',newList:'New list',editLists:'Edit',doneEdit:'Done',
-    dragTip:'Drag a list name to move it. On a phone, press and hold first.',
+    hintMove:'Categories can be moved by long press and drag.',
     listPh:'Name your list, e.g. Recipes to try',listName:'List name',create:'Create',cancel:'Cancel',
     openList:'Open {name}',removeList:'Remove list {name}',removeThis:'Remove this list',
     yourList:'Your own list',
@@ -540,13 +541,14 @@ var UI={
     startHint:'Crea una lista en Listas para empezar.',
     wins:'LOGROS',openWins:'Ver tus logros',
     ideasHide:'Ocultar ideas',ideasGet:'Ver ideas',ideasFor:'Ideas para {name}',ideasDone:'Ya añadiste todas las ideas de esta lista. Añade las tuyas abajo.',ideasMore:'Ver otras ideas',ideasAdd:'Añadir a {name}',
-    editMode:'Toca el cubo para quitar una lista',listsSub:'{n} listas. Toca un círculo para llevar algo a Inicio',
+    editMode:'Toca el cubo para quitar una lista',listsSub:'Toca el círculo → Inicio',
+    hintToDone:'Toca el círculo → Hecho',hintToTodo:'Toca el círculo → Por hacer',hintDaily:'Vuelve de Hecho mañana',
     tagAria:'Etiquetas, {n} por ordenar',tagging:'Etiquetas',
     all:'Todas',min10:'10 min',min30:'30 min',min60:'60+ min',byTime:'Ver por tiempo',
     noTag:'{n} aún no tienen etiqueta. ',noTag1:'{n} aún no tiene etiqueta. ',openTag:'Abrir etiquetas',
     noLists:'Aún no hay listas. Toca Nueva lista para crear una.',nothingTagged:'Nada está etiquetado como {time}.',
     allLists:'Todas las listas',newList:'Nueva lista',editLists:'Editar',doneEdit:'Listo',
-    dragTip:'Arrastra el nombre de una lista para moverla. En el teléfono, mantén pulsado primero.',
+    hintMove:'Las categorías se mueven con pulsación larga y arrastre.',
     listPh:'Nombre de la lista, por ejemplo Recetas',listName:'Nombre de la lista',create:'Crear',cancel:'Cancelar',
     openList:'Abrir {name}',removeList:'Quitar la lista {name}',removeThis:'Quitar esta lista',
     yourList:'Tu propia lista',
@@ -980,7 +982,7 @@ function liceItem(i,n){
 }
 function dailySection(items){
   var list=items.length?'<ol class="listicle">'+items.map(function(i,idx){return liceItem(i,idx+1);}).join('')+'</ol>':'';
-  return '<section class="lice daily" aria-label="'+esc(t('daily'))+'"><h3 class="lice-h"><span class="ldot"></span>'+esc(t('daily'))+'</h3>'+list+
+  return '<section class="lice daily" aria-label="'+esc(t('daily'))+'"><h3 class="lice-h"><span class="ldot"></span>'+esc(t('daily'))+'</h3><p class="uhint">'+esc(t('hintDaily'))+'</p>'+list+
     '<ul class="rows"><li class="row ph"><div class="phf homeadd" data-fixed="'+esc(planCat()||'')+'" data-daily="1"><span class="pc" aria-hidden="true">'+ICON.todo+'</span>'+
     '<input id="daily-add" type="text" placeholder="'+esc(t('addDaily'))+'" aria-label="'+esc(t('addDaily'))+'" autocomplete="off" maxlength="120">'+
     '<button type="button" class="padd" data-action="add">'+esc(t('add'))+'</button></div></li></ul></section>';
@@ -1024,8 +1026,9 @@ function homeView(){
     noLists+
     '<div class="sides">'+
       '<section class="tcol todos" aria-label="'+esc(t('todo'))+'"><div class="sec-h"><h3>'+esc(t('todo'))+'</h3><span class="n">'+open.length+'</span></div>'+
-        todoBody+'</section>'+
-      '<section class="tcol dones" aria-label="'+esc(t('done'))+'"><div class="sec-h">'+ICON.done+'<h3>'+esc(t('done'))+'</h3><span class="n">'+done.length+'</span></div>'+doneBody+'</section>'+
+        '<p class="uhint">'+esc(t('hintToDone'))+'</p>'+todoBody+'</section>'+
+      '<section class="tcol dones" aria-label="'+esc(t('done'))+'"><div class="sec-h">'+ICON.done+'<h3>'+esc(t('done'))+'</h3><span class="n">'+done.length+'</span></div>'+
+        '<p class="uhint">'+esc(t('hintToTodo'))+'</p>'+doneBody+'</section>'+
     '</div>';
 }
 function ideasAvailable(c){
@@ -1070,8 +1073,7 @@ function listsView(){
       listBody(c,its,filtered)+'</section>';
   }).join('');
   var creator=state.creating?'<div class="newlist"><label class="sr" for="new-list-name">'+esc(t('listName'))+'</label><input id="new-list-name" type="text" placeholder="'+esc(t('listPh'))+'" maxlength="40" autocomplete="off"><button type="button" class="pbtn prim" data-action="createlist">'+esc(t('create'))+'</button><button type="button" class="pbtn" data-action="cancelcreate">'+esc(t('cancel'))+'</button></div>':'';
-  var listCount=state.cats.filter(function(c){return c.id!=='everyday'&&!(c.id==='weekend'&&isWeekendNow());}).length;
-  var sub=state.editing?t('editMode'):tf('listsSub',{n:listCount});
+  var sub=state.editing?t('editMode'):t('listsSub');
   var n=untaggedCount();
   var tagBtn='<button type="button" class="pbtn" data-action="tagging"'+(n?' aria-label="'+esc(tf('tagAria',{n:n}))+'"':'')+'>'+esc(t('tagging'))+(n?'<span class="tcount">'+n+'</span>':'')+'</button>';
   var opts=[['all',t('all')],['10',t('min10')],['30',t('min30')],['60',t('min60')]];
@@ -1082,9 +1084,10 @@ function listsView(){
   if(!state.cats.length)body='<p class="empty">'+esc(t('noLists'))+'</p>';
   else if(filtered&&!shown)body='<p class="empty">'+esc(tf('nothingTagged',{time:timeLabel(f)}))+'</p><button type="button" class="pbtn" data-action="tagging">'+esc(t('openTag'))+'</button>';
   else body='<div class="lgrid'+(state.editing?' editing':'')+'">'+blocks+'</div>';
-  return '<header class="top"><div><h1 class="brand">'+esc(t('allLists'))+'</h1><p class="sub">'+esc(sub)+'</p></div><div class="top-actions">'+langBtn()+'</div></header>'+
+  var lead=state.editing?'<p class="sub">'+esc(sub)+'</p>':'<p class="uhint">'+esc(t('listsSub'))+'</p><p class="uhint">'+esc(t('hintMove'))+'</p>';
+  return '<header class="top"><div><h1 class="brand">'+esc(t('allLists'))+'</h1>'+lead+'</div><div class="top-actions">'+langBtn()+'</div></header>'+
     '<div class="ltools"><button type="button" class="pbtn prim" data-action="newlist">'+esc(t('newList'))+'</button><button type="button" class="pbtn" data-action="editlists" aria-pressed="'+state.editing+'">'+(state.editing?esc(t('doneEdit')):esc(t('editLists')))+'</button>'+tagBtn+'</div>'+
-    chips+note+(filtered?'':'<p class="hint dragtip">'+esc(t('dragTip'))+'</p>')+
+    chips+note+
     creator+body;
 }
 function listView(){
