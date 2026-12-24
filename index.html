@@ -6,8 +6,7 @@
 <title>Next Up</title>
 <meta name="description" content="Never waste free time again. A simple to-do list of things worth doing.">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#F5F6FB" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0E1122" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F5F6FB">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -27,18 +26,6 @@
   padding-top:env(safe-area-inset-top,0px);
   padding-bottom:env(safe-area-inset-bottom,0px);
 }
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    --bg:#0E1122; --ink:#EEF0FF; --muted:#9BA2C9; --line:#2A3050;
-    --cs:70%; --cl:72%;
-    color-scheme:dark;
-  }
-}
-:root[data-theme="dark"]{
-  --bg:#0E1122; --ink:#EEF0FF; --muted:#9BA2C9; --line:#2A3050;
-  --cs:70%; --cl:72%;
-  color-scheme:dark;
-}
 *,*::before,*::after{box-sizing:inherit}
 html{scroll-padding-top:env(safe-area-inset-top,0px);max-width:100%;overflow-x:hidden}
 body{
@@ -47,11 +34,11 @@ body{
   padding-bottom:110px; -webkit-text-size-adjust:100%;
   max-width:100%;overflow-x:hidden;
 }
-button,input,select{font:inherit;color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
 h1,h2,h3{font-family:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif;margin:0}
 .wrap{max-width:720px;margin:0 auto;padding:22px 18px}
 .wrap.wide{max-width:920px}
-.wrap.boardwide{max-width:880px}
+.wrap.boardwide{max-width:980px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px;border-radius:6px}
 
@@ -85,7 +72,7 @@ h1,h2,h3{font-family:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif;margi
 /* Rows */
 .rows{list-style:none;margin:0;padding:0}
 .row{display:flex;align-items:center;gap:4px;border-bottom:1px solid var(--line);min-height:58px;position:relative}
-.chk{flex:none;width:46px;height:46px;border:0;background:transparent;display:grid;place-items:center;cursor:pointer;color:var(--ink);margin-left:-10px;border-radius:50%}
+.chk{flex:none;width:46px;height:46px;border:0;background:transparent;display:grid;place-items:center;cursor:pointer;color:var(--ink);margin-left:-10px;border-radius:8px}
 .chk svg{width:26px;height:26px;display:block}
 .chk .ck{stroke:var(--bg)}
 .chk:active svg{transform:scale(.88)}
@@ -157,6 +144,8 @@ button.txt{background:none;border:0;padding:0;margin:0;text-align:left;width:100
 .lhead{cursor:grab;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .lblock.drag-ghost{position:fixed;left:0;top:0;z-index:950;margin:0;display:block;box-sizing:content-box;padding:10px 12px;pointer-events:none;background:var(--bg);border-radius:14px;box-shadow:0 14px 34px rgba(0,0,0,.3);transform-origin:0 0;will-change:transform}
 body.dragging,body.dragging *{cursor:grabbing!important;-webkit-user-select:none;user-select:none}
+.rows .row:not(.ph),.listicle .litem{cursor:grab;-webkit-touch-callout:none}
+.row.item-ghost,.litem.item-ghost{position:fixed;left:0;top:0;z-index:950;margin:0;display:flex;box-sizing:border-box;padding:0 8px;pointer-events:none;background:var(--bg);border-radius:12px;box-shadow:0 12px 28px rgba(21,27,51,.22);will-change:transform}
 
 /* Create and remove lists */
 .ltools{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
@@ -219,9 +208,12 @@ body.dragging,body.dragging *{cursor:grabbing!important;-webkit-user-select:none
   .bcol .pbtn{padding:8px 12px;min-height:36px;font-size:13px}
 }
 
-/* Home: To do (Daily, Real Work, then Weekend) on the left, Done on the right, including on a phone. */
-.sides{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:18px;align-items:start;min-width:0;max-width:100%}
+/* Present: To do, Real Work, and Done stay in separate columns. */
+.sides{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,.9fr);grid-template-areas:"todo work done";gap:18px;align-items:start;min-width:0;max-width:100%}
 .tcol{min-width:0;max-width:100%}
+.tcol.todos{grid-area:todo}
+.tcol.work{grid-area:work}
+.tcol.dones{grid-area:done}
 .lice{margin:14px 0 0;min-width:0;max-width:100%}
 .lice-h{display:flex;align-items:center;gap:8px;margin:0;padding-bottom:6px;border-bottom:2px solid var(--ink);font-size:16px;min-width:0}
 .lice-h .ldot{width:10px;height:10px}
@@ -230,11 +222,12 @@ body.dragging,body.dragging *{cursor:grabbing!important;-webkit-user-select:none
 .lice.weekend .ldot{background:hsl(210 75% 58%)}
 .listicle{list-style:none;margin:0;padding:0;min-width:0}
 .litem{display:grid;grid-template-columns:1.5em 40px minmax(0,1fr) auto;align-items:center;gap:2px;min-height:54px;border-bottom:1px solid var(--line);min-width:0;max-width:100%}
+.litem.plain{grid-template-columns:1.5em minmax(0,1fr) auto}
 .litem .rt,.litem .txt{min-width:0;max-width:100%}
 .lnum{font-family:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif;font-weight:800;font-size:16px;color:var(--muted);text-align:right}
 .homeadd{display:flex;min-width:0;max-width:100%}
-@media (max-width:700px){
-  .sides{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:8px}
+@media (max-width:760px){
+  .sides{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);grid-template-areas:"todo done" "work work";gap:10px}
   .wrap.boardwide{padding-left:10px;padding-right:10px}
   .sec-h{gap:4px;padding-bottom:6px}
   .sec-h svg{width:16px;height:16px}
@@ -244,6 +237,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;-webkit-user-select:none
   .lice-h{font-size:13px;gap:5px}
   .lice-h .ldot{width:8px;height:8px}
   .litem{grid-template-columns:1em 26px minmax(0,1fr) 22px;min-height:42px;gap:0}
+  .litem.plain{grid-template-columns:1em minmax(0,1fr) 22px}
   .litem .chk{width:26px;height:26px;margin:0}
   .litem .chk svg{width:18px;height:18px}
   .litem .x{width:22px;height:22px}
@@ -353,7 +347,7 @@ body.lock{overflow:hidden}
 .nav button{display:inline-flex;align-items:center;gap:8px;border:0;background:transparent;color:var(--bg);padding:11px 22px;border-radius:999px;font-weight:600;font-size:15px;cursor:pointer;min-height:46px}
 .nav button[aria-current="page"]{background:var(--accent);color:var(--navy)}
 .nav :focus-visible{outline-color:var(--accent)}
-@media (max-width:420px){.nav-in{gap:2px}.nav button{padding:11px 15px;gap:6px}}
+@media (max-width:420px){.nav{padding-left:8px;padding-right:8px}.nav-in{gap:2px}.nav button{padding:10px 12px;gap:5px;font-size:14px}}
 .toast{z-index:1100;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:8px 10px 8px 18px;border-radius:999px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .15s;max-width:calc(100% - 32px);text-align:center;display:flex;align-items:center;gap:10px}
 .toast.show{opacity:1}
 .toast.act.show{pointer-events:auto}
@@ -476,32 +470,31 @@ var UI={
   en:{
     todo:'To do',doing:'In progress',done:'Done',
     emptyDoing:'Nothing started yet.',emptyTodo:'Nothing queued yet.',emptyDone:'Nothing finished yet.',
-    actStart:'Start',actFinish:'Finish',actBack:'Move back to to do',addHome:'Add to Home',
+    actStart:'Start',actFinish:'Finish',actBack:'Move back to to do',addHome:'Add to Present',
     onlyOne:'That is the only open item in this view',
-    movedHome:'Moved to Home as {label}',moved:'Moved to {label}',
+    movedHome:'Moved to Present as {label}',moved:'Moved to {label}',
     winBack:'Back to {label}. That win was taken back.',
     win1:'Your first win. Nice.',win10:'10 wins. Double digits.',win25:'25 wins. That is a real habit.',win50:'50 wins. Halfway to 100.',win100:'100 wins. Be proud of that.',win250:'250 wins. Look how far you have come.',win500:'500 wins. Unstoppable.',win1000:'1,000 wins. Remarkable.',
     winN:'Nice. That is win number {n}.',
     winRemoved:'Win removed',addedDaily:'Added to Daily',addedWeekend:'Added to Weekend',addedTodo:'Added to To do',addedList:'Added to the list',
     backKept:'Back in its list. Your win is kept.',backList:'Back in its list.',deleted:'Deleted',
     listCreated:'List created',listRemoved:'List removed',restored:'Restored',
-    edit:'Edit',editItem:'Edit item',delete:'Delete',removeHome:'Remove from Home',
-    onHome:'On Home',addItem:'Add item',addItemTo:'Add item to {name}',add:'Add',
+    edit:'Edit',editItem:'Edit item',delete:'Delete',removeHome:'Remove from Present',
+    onHome:'On Present',addItem:'Add item',addItemTo:'Add item to {name}',add:'Add',
     markDone:'Mark done',
-    daily:'Daily',realwork:'Real Work (max 5)',weekend:'Weekend',
-    addDaily:'Add a daily task',addWeekend:'Add a weekend task',addTodo:'Add to do',addToTodo:'Add to To do',
+    daily:'Daily',realwork:'Real Work',weekend:'Weekend',
+    addDaily:'Add a daily task',addWeekend:'Add a weekend task',addTodo:'Add to Real Work',addToTodo:'Add to Real Work',
     nothingDone:'Nothing finished yet.',
-    startHint:'Create a list on the Lists screen to get started.',
+    startHint:'Create a list on Future to get started.',
     wins:'WINS',openWins:'Open your wins',
     ideasHide:'Hide ideas',ideasGet:'Get ideas',ideasFor:'Ideas for {name}',ideasDone:'You have added every idea we have for this list. Add your own below.',ideasMore:'Show different ideas',ideasAdd:'Add to {name}',
-    editMode:'Tap the bin to remove a list',listsSub:'Tap circle → Home',
-    hintToDone:'Tap circle → Done',hintToTodo:'Tap circle → To do',hintDaily:'Back from Done tomorrow',
+    editMode:'Tap the bin to remove a list',
+    realFull:'Real Work already has 5',
     tagAria:'Tagging, {n} to sort',tagging:'Tagging',
     all:'All',min10:'10 min',min30:'30 min',min60:'60+ min',byTime:'Show items by time',
     noTag:'{n} have no tag yet. ',noTag1:'{n} has no tag yet. ',openTag:'Open Tagging',
     noLists:'No lists yet. Tap New list to create one.',nothingTagged:'Nothing is tagged {time} yet.',
-    allLists:'All lists',newList:'New list',editLists:'Edit',doneEdit:'Done',
-    hintMove:'Categories can be moved by long press and drag.',
+    allLists:'Future',newList:'New list',editLists:'Edit',doneEdit:'Done',
     listPh:'Name your list, e.g. Recipes to try',listName:'List name',create:'Create',cancel:'Cancel',
     openList:'Open {name}',removeList:'Remove list {name}',removeThis:'Remove this list',
     yourList:'Your own list',
@@ -511,8 +504,8 @@ var UI={
     toSort:'Item to sort',leftN:'{n} items left to sort',left1:'1 item left to sort',
     skip:'Skip for now',removeTag:'Remove the {time} tag',tagAs:'Tag as {time}',timeFor:'Time for this item',
     nothingTagYet:'Nothing tagged {time} yet.',
-    tagTitle:'Tagging',tagSub:'Sort your items by how long they take. Then pick a time on the Lists screen to see only what fits.',
-    lists:'Lists',home:'Home',vision:'Vision',
+    tagTitle:'Tagging',tagSub:'Sort your items by how long they take. Then pick a time on Future to see only what fits.',
+    lists:'Future',home:'Present',vision:'Vision',
     noWins:'No wins yet',noWinsSub:'Finish something and it shows up here. Wins stay even after you clear them from your board.',
     nextMs:'Next milestone: {m} ({left} to go)',passedMs:'You have passed every milestone',
     daysRow:'Days in a row',bestStreak:'Best streak',firstWin:'First win',
@@ -525,7 +518,7 @@ var UI={
     addMedia:'Add photos or videos',
     close:'Close',of:'of',deleteKind:'Delete this {kind}',video:'video',picture:'picture',
     prev:'Previous',next:'Next',caption:'Caption',addCaption:'Add a caption',yourPic:'Your picture',
-    weekendSat:'Weekend moves to Home on Saturday',addedHomeTodo:'Added to Home, in To do',
+    weekendSat:'Weekend moves to Present on Saturday',addedHomeTodo:'Added to Present, in To do',
     movedUp:'Moved up',movedDown:'Moved down',orderSaved:'Order saved',
     langAria:'Cambiar a español',langLabel:'ES',undo:'Undo',
     main:'Main'
@@ -533,32 +526,31 @@ var UI={
   es:{
     todo:'Por hacer',doing:'En curso',done:'Hecho',
     emptyDoing:'Nada empezado todavía.',emptyTodo:'Nada en la lista todavía.',emptyDone:'Nada terminado todavía.',
-    actStart:'Empezar',actFinish:'Terminar',actBack:'Volver a por hacer',addHome:'Añadir a Inicio',
+    actStart:'Empezar',actFinish:'Terminar',actBack:'Volver a por hacer',addHome:'Añadir a Presente',
     onlyOne:'Es lo único pendiente en esta vista',
-    movedHome:'Pasó a Inicio como {label}',moved:'Pasó a {label}',
+    movedHome:'Pasó a Presente como {label}',moved:'Pasó a {label}',
     winBack:'Volvió a {label}. Ese logro se quitó.',
     win1:'Tu primer logro. Bien.',win10:'10 logros. Ya son dos cifras.',win25:'25 logros. Eso ya es un hábito.',win50:'50 logros. A mitad de 100.',win100:'100 logros. Siéntete orgulloso.',win250:'250 logros. Mira lo lejos que has llegado.',win500:'500 logros. Imparable.',win1000:'1.000 logros. Extraordinario.',
     winN:'Bien. Es el logro número {n}.',
     winRemoved:'Logro quitado',addedDaily:'Añadido a Cada día',addedWeekend:'Añadido a Fin de semana',addedTodo:'Añadido a Por hacer',addedList:'Añadido a la lista',
     backKept:'Volvió a su lista. El logro se queda.',backList:'Volvió a su lista.',deleted:'Borrado',
     listCreated:'Lista creada',listRemoved:'Lista quitada',restored:'Restaurado',
-    edit:'Editar',editItem:'Editar elemento',delete:'Borrar',removeHome:'Quitar de Inicio',
-    onHome:'En Inicio',addItem:'Añadir',addItemTo:'Añadir a {name}',add:'Añadir',
+    edit:'Editar',editItem:'Editar elemento',delete:'Borrar',removeHome:'Quitar de Presente',
+    onHome:'En Presente',addItem:'Añadir',addItemTo:'Añadir a {name}',add:'Añadir',
     markDone:'Marcar hecho',
-    daily:'Cada día',realwork:'Trabajo de verdad (máx. 5)',weekend:'Fin de semana',
-    addDaily:'Añade una tarea de cada día',addWeekend:'Añade una tarea de fin de semana',addTodo:'Añadir tarea',addToTodo:'Añadir a Por hacer',
+    daily:'Cada día',realwork:'Trabajo de verdad',weekend:'Fin de semana',
+    addDaily:'Añade una tarea de cada día',addWeekend:'Añade una tarea de fin de semana',addTodo:'Añadir a Trabajo de verdad',addToTodo:'Añadir a Trabajo de verdad',
     nothingDone:'Nada terminado todavía.',
-    startHint:'Crea una lista en Listas para empezar.',
+    startHint:'Crea una lista en Futuro para empezar.',
     wins:'LOGROS',openWins:'Ver tus logros',
     ideasHide:'Ocultar ideas',ideasGet:'Ver ideas',ideasFor:'Ideas para {name}',ideasDone:'Ya añadiste todas las ideas de esta lista. Añade las tuyas abajo.',ideasMore:'Ver otras ideas',ideasAdd:'Añadir a {name}',
-    editMode:'Toca el cubo para quitar una lista',listsSub:'Toca el círculo → Inicio',
-    hintToDone:'Toca el círculo → Hecho',hintToTodo:'Toca el círculo → Por hacer',hintDaily:'Vuelve de Hecho mañana',
+    editMode:'Toca el cubo para quitar una lista',
+    realFull:'Trabajo de verdad ya tiene 5',
     tagAria:'Etiquetas, {n} por ordenar',tagging:'Etiquetas',
     all:'Todas',min10:'10 min',min30:'30 min',min60:'60+ min',byTime:'Ver por tiempo',
     noTag:'{n} aún no tienen etiqueta. ',noTag1:'{n} aún no tiene etiqueta. ',openTag:'Abrir etiquetas',
     noLists:'Aún no hay listas. Toca Nueva lista para crear una.',nothingTagged:'Nada está etiquetado como {time}.',
-    allLists:'Todas las listas',newList:'Nueva lista',editLists:'Editar',doneEdit:'Listo',
-    hintMove:'Las categorías se mueven con pulsación larga y arrastre.',
+    allLists:'Futuro',newList:'Nueva lista',editLists:'Editar',doneEdit:'Listo',
     listPh:'Nombre de la lista, por ejemplo Recetas',listName:'Nombre de la lista',create:'Crear',cancel:'Cancelar',
     openList:'Abrir {name}',removeList:'Quitar la lista {name}',removeThis:'Quitar esta lista',
     yourList:'Tu propia lista',
@@ -568,8 +560,8 @@ var UI={
     toSort:'Elemento por ordenar',leftN:'Quedan {n} por ordenar',left1:'Queda 1 por ordenar',
     skip:'Saltar por ahora',removeTag:'Quitar la etiqueta de {time}',tagAs:'Etiquetar como {time}',timeFor:'Tiempo de este elemento',
     nothingTagYet:'Nada etiquetado como {time} todavía.',
-    tagTitle:'Etiquetas',tagSub:'Ordena las tareas según cuánto tardan. Luego elige un tiempo en Listas para ver solo lo que cabe.',
-    lists:'Listas',home:'Inicio',vision:'Visión',
+    tagTitle:'Etiquetas',tagSub:'Ordena las tareas según cuánto tardan. Luego elige un tiempo en Futuro para ver solo lo que cabe.',
+    lists:'Futuro',home:'Presente',vision:'Visión',
     noWins:'Aún no hay logros',noWinsSub:'Termina algo y aparecerá aquí. Los logros se quedan aunque los quites del tablero.',
     nextMs:'Siguiente meta: {m} (faltan {left})',passedMs:'Superaste todas las metas',
     daysRow:'Días seguidos',bestStreak:'Mejor racha',firstWin:'Primer logro',
@@ -582,7 +574,7 @@ var UI={
     addMedia:'Añadir fotos o videos',
     close:'Cerrar',of:'de',deleteKind:'Borrar este {kind}',video:'video',picture:'foto',
     prev:'Anterior',next:'Siguiente',caption:'Descripción',addCaption:'Añadir una descripción',yourPic:'Tu foto',
-    weekendSat:'Fin de semana pasa a Inicio el sábado',addedHomeTodo:'Añadido a Inicio, en Por hacer',
+    weekendSat:'Fin de semana pasa a Presente el sábado',addedHomeTodo:'Añadido a Presente, en Por hacer',
     movedUp:'Se movió arriba',movedDown:'Se movió abajo',orderSaved:'Orden guardado',
     langAria:'Switch to English',langLabel:'EN',undo:'Deshacer',
     main:'Principal'
@@ -743,13 +735,25 @@ function removeWin(id){
   state.undo={type:'win',w:state.wins[idx],idx:idx};
   state.wins.splice(idx,1);save();toast(t('winRemoved'),true);
 }
+function realWorkItems(){
+  return state.items.filter(function(i){return i.onHome&&i.status!=='done'&&!i.daily&&i.cat!=='weekend'&&byId[i.cat];});
+}
+function realWorkCount(){return realWorkItems().length;}
+function trimRealWork(){
+  var extra=realWorkItems().slice(5),changed=false;
+  extra.forEach(function(i){i.onHome=false;changed=true;});
+  if(changed)save();
+  return changed;
+}
 function addItem(cat,text,onHome,kind){
   text=text.trim();if(!text)return;
+  if(onHome&&kind!=='daily'&&kind!=='weekend'&&realWorkCount()>=5){toast(t('realFull'));return false;}
   var item={id:uid(),cat:cat,text:text,status:'todo',onHome:!!onHome||kind==='daily'||kind==='weekend'};
   if(kind==='daily')item.daily=true;
   if(kind==='weekend')item.weekend=true;
   state.items.push(item);
   state.lastCat=cat;save();toast(kind==='daily'?t('addedDaily'):kind==='weekend'?t('addedWeekend'):onHome?t('addedTodo'):t('addedList'));
+  return true;
 }
 function lastWinAt(id){
   var last=0;
@@ -881,9 +885,9 @@ function doCreate(){
 
 /* ---------- icons ---------- */
 var ICON={
-  todo:'<svg viewBox="0 0 26 26" fill="none" aria-hidden="true"><circle cx="13" cy="13" r="10.5" stroke="currentColor" stroke-width="2"/></svg>',
-  doing:'<svg viewBox="0 0 26 26" fill="none" aria-hidden="true"><path d="M13 2.5a10.5 10.5 0 0 0 0 21z" fill="#FFD23F"/><circle cx="13" cy="13" r="10.5" stroke="currentColor" stroke-width="2"/></svg>',
-  done:'<svg viewBox="0 0 26 26" fill="none" aria-hidden="true"><circle cx="13" cy="13" r="11.5" fill="currentColor"/><path class="ck" d="M8 13.5l3.5 3.5L18.5 9.5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  todo:'<svg viewBox="0 0 26 26" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="19" height="19" rx="4" stroke="currentColor" stroke-width="2"/></svg>',
+  doing:'<svg viewBox="0 0 26 26" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="19" height="19" rx="4" stroke="currentColor" stroke-width="2"/><path d="M8 13h10" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  done:'<svg viewBox="0 0 26 26" fill="none" aria-hidden="true"><rect x="2.5" y="2.5" width="21" height="21" rx="4.5" fill="currentColor"/><path class="ck" d="M7.5 13.4l3.4 3.4 7.6-8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   camera:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>',
   cameraBig:'<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>',
   play:'<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>',
@@ -928,7 +932,7 @@ function finishEdit(commit,redraw){
 function timeLabel(v){return v==='10'?t('min10'):v==='30'?t('min30'):v==='60'?t('min60'):'';}
 function row(i,showCat){
   var c=byId[i.cat];
-  return '<li class="row" data-status="'+i.status+'" style="--h:'+c.h+'">'+
+  return '<li class="row" data-id="'+i.id+'" data-status="'+i.status+'" style="--h:'+c.h+'">'+
     '<button type="button" class="chk" data-action="cycle" data-id="'+i.id+'" aria-label="'+esc(act(i))+': '+esc(i.text)+'">'+ICON[i.status]+'</button>'+
     '<div class="rt">'+(state.editId===i.id?editHtml(i):txtHtml(i))+(showCat?'<span class="cat"><i></i>'+esc(catName(c))+(i.time?'<span class="ct"> · '+timeLabel(i.time)+'</span>':'')+'</span>':'')+((!showCat&&((i.onHome&&i.status==='todo')||i.time))?'<div class="rmeta">'+(i.onHome&&i.status==='todo'?'<span class="onhome">'+esc(t('onHome'))+'</span>':'')+(i.time?'<span class="tlabel">'+timeLabel(i.time)+'</span>':'')+'</div>':'')+'</div>'+
     '<button type="button" class="x" data-action="'+(showCat?'unhome':'remove')+'" data-id="'+i.id+'" aria-label="'+esc(showCat?t('removeHome'):t('delete'))+': '+esc(i.text)+'">'+ICON.x+'</button></li>';
@@ -992,14 +996,20 @@ function liceItem(i,n){
 }
 function dailySection(items){
   var list=items.length?'<ol class="listicle">'+items.map(function(i,idx){return liceItem(i,idx+1);}).join('')+'</ol>':'';
-  return '<section class="lice daily" aria-label="'+esc(t('daily'))+'"><h3 class="lice-h"><span class="ldot"></span>'+esc(t('daily'))+'</h3><p class="uhint">'+esc(t('hintDaily'))+'</p>'+list+
+  return '<section class="lice daily" aria-label="'+esc(t('daily'))+'"><h3 class="lice-h"><span class="ldot"></span>'+esc(t('daily'))+'</h3>'+list+
     '<ul class="rows"><li class="row ph"><div class="phf homeadd" data-fixed="'+esc(planCat()||'')+'" data-daily="1"><span class="pc" aria-hidden="true">'+ICON.todo+'</span>'+
     '<input id="daily-add" type="text" placeholder="'+esc(t('addDaily'))+'" aria-label="'+esc(t('addDaily'))+'" autocomplete="off" maxlength="120">'+
     '<button type="button" class="padd" data-action="add">'+esc(t('add'))+'</button></div></li></ul></section>';
 }
+function plainItem(i,n){
+  return '<li class="litem plain">'+
+    '<span class="lnum">'+n+'</span>'+
+    '<div class="rt">'+(state.editId===i.id?editHtml(i):txtHtml(i))+'</div>'+
+    '<button type="button" class="x" data-action="unhome" data-id="'+i.id+'" aria-label="'+esc(t('removeHome'))+': '+esc(i.text)+'">'+ICON.x+'</button></li>';
+}
 function normalSection(items){
-  var list=items.length?'<ol class="listicle">'+items.map(function(i,idx){return liceItem(i,idx+1);}).join('')+'</ol>':'';
-  return '<section class="lice normal" aria-label="'+esc(t('realwork'))+'"><h3 class="lice-h"><span class="ldot"></span>'+esc(t('realwork'))+'</h3>'+list+
+  var list=items.length?'<ol class="listicle">'+items.map(function(i,idx){return plainItem(i,idx+1);}).join('')+'</ol>':'';
+  return '<section class="lice normal" aria-label="'+esc(t('realwork'))+'">'+list+
     '<ul class="rows">'+homeAddRow()+'</ul></section>';
 }
 function weekendSection(items){
@@ -1020,7 +1030,7 @@ function doneRow(i){
 function homeAddRow(){
   var id=planCat(),c=id&&byId[id];
   if(!c)return '';
-  return '<li class="row ph"><div class="phf homeadd" data-fixed="'+c.id+'"><span class="pc" aria-hidden="true">'+ICON.todo+'</span>'+
+  return '<li class="row ph"><div class="phf homeadd" data-fixed="'+c.id+'">'+
     '<input id="home-add" type="text" placeholder="'+esc(t('addTodo'))+'" aria-label="'+esc(t('addToTodo'))+'" autocomplete="off" maxlength="120">'+
     '<button type="button" class="padd" data-action="add">'+esc(t('add'))+'</button></div></li>';
 }
@@ -1029,16 +1039,19 @@ function homeView(){
   var daily=open.filter(function(i){return i.daily;});
   var weekend=open.filter(function(i){return i.cat==='weekend';});
   var normal=open.filter(function(i){return !i.daily&&i.cat!=='weekend';});
-  var todoBody=dailySection(daily)+normalSection(normal)+weekendSection(weekend);
+  var todoN=daily.length+weekend.length;
+  var todoBody=dailySection(daily)+weekendSection(weekend);
   var doneBody=done.length?'<ul class="rows">'+done.map(doneRow).join('')+'</ul>':'<p class="empty">'+esc(t('nothingDone'))+'</p>';
   var noLists=state.cats.length?'':'<p class="hint">'+esc(t('startHint'))+'</p>';
   return '<header class="top"><h1 class="brand">Next Up</h1><div class="top-actions">'+langBtn()+'<button type="button" class="winpill" data-action="wins" aria-label="'+esc(t('openWins'))+'">'+esc(t('wins'))+'</button></div></header>'+
     noLists+
     '<div class="sides">'+
-      '<section class="tcol todos" aria-label="'+esc(t('todo'))+'"><div class="sec-h"><h3>'+esc(t('todo'))+'</h3><span class="n">'+open.length+'</span></div>'+
-        '<p class="uhint">'+esc(t('hintToDone'))+'</p>'+todoBody+'</section>'+
+      '<section class="tcol todos" aria-label="'+esc(t('todo'))+'"><div class="sec-h"><h3>'+esc(t('todo'))+'</h3><span class="n">'+todoN+'</span></div>'+
+        todoBody+'</section>'+
+      '<section class="tcol work" aria-label="'+esc(t('realwork'))+'"><div class="sec-h"><h3>'+esc(t('realwork'))+'</h3><span class="n">'+normal.length+'/5</span></div>'+
+        normalSection(normal)+'</section>'+
       '<section class="tcol dones" aria-label="'+esc(t('done'))+'"><div class="sec-h">'+ICON.done+'<h3>'+esc(t('done'))+'</h3><span class="n">'+done.length+'</span></div>'+
-        '<p class="uhint">'+esc(t('hintToTodo'))+'</p>'+doneBody+'</section>'+
+        doneBody+'</section>'+
     '</div>';
 }
 function ideasAvailable(c){
@@ -1083,7 +1096,7 @@ function listsView(){
       listBody(c,its,filtered)+'</section>';
   }).join('');
   var creator=state.creating?'<div class="newlist"><label class="sr" for="new-list-name">'+esc(t('listName'))+'</label><input id="new-list-name" type="text" placeholder="'+esc(t('listPh'))+'" maxlength="40" autocomplete="off"><button type="button" class="pbtn prim" data-action="createlist">'+esc(t('create'))+'</button><button type="button" class="pbtn" data-action="cancelcreate">'+esc(t('cancel'))+'</button></div>':'';
-  var sub=state.editing?t('editMode'):t('listsSub');
+  var sub=state.editing?t('editMode'):'';
   var n=untaggedCount();
   var tagBtn='<button type="button" class="pbtn" data-action="tagging"'+(n?' aria-label="'+esc(tf('tagAria',{n:n}))+'"':'')+'>'+esc(t('tagging'))+(n?'<span class="tcount">'+n+'</span>':'')+'</button>';
   var opts=[['all',t('all')],['10',t('min10')],['30',t('min30')],['60',t('min60')]];
@@ -1094,7 +1107,7 @@ function listsView(){
   if(!state.cats.length)body='<p class="empty">'+esc(t('noLists'))+'</p>';
   else if(filtered&&!shown)body='<p class="empty">'+esc(tf('nothingTagged',{time:timeLabel(f)}))+'</p><button type="button" class="pbtn" data-action="tagging">'+esc(t('openTag'))+'</button>';
   else body='<div class="lgrid'+(state.editing?' editing':'')+'">'+blocks+'</div>';
-  var lead=state.editing?'<p class="sub">'+esc(sub)+'</p>':'<p class="uhint">'+esc(t('listsSub'))+'</p><p class="uhint">'+esc(t('hintMove'))+'</p>';
+  var lead=state.editing?'<p class="sub">'+esc(sub)+'</p>':'';
   return '<header class="top"><div><h1 class="brand">'+esc(t('allLists'))+'</h1>'+lead+'</div><div class="top-actions">'+langBtn()+'</div></header>'+
     '<div class="ltools"><button type="button" class="pbtn prim" data-action="newlist">'+esc(t('newList'))+'</button><button type="button" class="pbtn" data-action="editlists" aria-pressed="'+state.editing+'">'+(state.editing?esc(t('doneEdit')):esc(t('editLists')))+'</button>'+tagBtn+'</div>'+
     chips+note+
@@ -1379,7 +1392,10 @@ document.addEventListener('click',function(e){
     var it=state.items.find(function(i){return i.id===id;});
     if(it){
       if(it.cat==='weekend'&&!isWeekendNow()){toast(t('weekendSat'));}
-      else if(!it.onHome&&it.status==='todo'){it.onHome=true;save();toast(t('addedHomeTodo'));}
+      else if(!it.onHome&&it.status==='todo'){
+        if(it.cat!=='weekend'&&!it.daily&&realWorkCount()>=5){toast(t('realFull'));}
+        else{it.onHome=true;save();toast(t('addedHomeTodo'));}
+      }
       else setStatus(id,NEXT[it.status]);
     }
   }
@@ -1430,7 +1446,7 @@ function submitAdd(box){
   var cat=box.getAttribute('data-fixed');
   var onHome=box.classList.contains('homeadd');
   var kind=box.getAttribute('data-daily')==='1'?'daily':box.getAttribute('data-weekend')==='1'?'weekend':'';
-  addItem(cat,inp.value,onHome,kind);
+  if(addItem(cat,inp.value,onHome,kind)===false)return;
   state.refocus=kind==='daily'?'daily-add':kind==='weekend'?'weekend-add':(onHome?'home-add':'ph-'+cat+'-0');
   render();
 }
@@ -1591,10 +1607,126 @@ document.addEventListener('pointermove',function(e){
 });
 document.addEventListener('pointerup',function(e){if(drag&&e.pointerId===drag.pid)endDrag(true);});
 document.addEventListener('pointercancel',function(e){if(drag&&e.pointerId===drag.pid)endDrag(false);});
-document.addEventListener('touchmove',function(e){if(drag&&drag.active&&e.cancelable)e.preventDefault();},{passive:false});
-document.addEventListener('contextmenu',function(e){if(drag)e.preventDefault();});
+document.addEventListener('touchmove',function(e){if(((drag&&drag.active)||(idrag&&idrag.active))&&e.cancelable)e.preventDefault();},{passive:false});
+document.addEventListener('contextmenu',function(e){if(drag||idrag)e.preventDefault();});
 /* a drag must not also count as a tap that opens the list */
 document.addEventListener('click',function(e){if(Date.now()<suppressUntil){e.stopPropagation();e.preventDefault();}},true);
+
+/* ---------- Reorder tasks inside one category (mouse: drag; phone: press and hold, then drag) ---------- */
+var idrag=null;
+function itemGhostTransform(){return 'translate3d('+(idrag.x-idrag.offX)+'px,'+(idrag.y-idrag.offY)+'px,0)';}
+function placeItemGhost(){if(idrag&&idrag.ghost)idrag.ghost.style.transform=itemGhostTransform();}
+function startItemDrag(){
+  if(!idrag||idrag.active)return;
+  idrag.active=true;clearTimeout(idrag.timer);
+  var r=idrag.row.getBoundingClientRect();
+  var g=idrag.row.cloneNode(true);
+  g.className='row item-ghost';g.setAttribute('aria-hidden','true');g.setAttribute('inert','');
+  g.removeAttribute('data-id');
+  [].slice.call(g.querySelectorAll('[id]')).forEach(function(n){n.removeAttribute('id');});
+  [].slice.call(g.querySelectorAll('[data-action]')).forEach(function(n){n.removeAttribute('data-action');});
+  g.style.width=r.width+'px';
+  document.body.appendChild(g);
+  idrag.ghost=g;idrag.offX=idrag.x0-r.left;idrag.offY=idrag.y0-r.top;idrag.lastMove=0;
+  idrag.row.style.visibility='hidden';
+  document.body.classList.add('dragging');
+  try{idrag.row.setPointerCapture(idrag.pid);}catch(e){}
+  try{if(navigator.vibrate)navigator.vibrate(12);}catch(e){}
+  placeItemGhost();
+  idrag.raf=requestAnimationFrame(itemAutoscroll);
+}
+function itemFlip(mutate){
+  var rows=[].slice.call(idrag.list.querySelectorAll('li.row:not(.ph)'));
+  var first=rows.map(function(b){return b.getBoundingClientRect();});
+  rows.forEach(function(b){b.style.transition='none';b.style.transform='';});
+  mutate();
+  var moved=[];
+  rows.forEach(function(b,i){
+    if(b===idrag.row)return;
+    var l=b.getBoundingClientRect(),dy=first[i].top-l.top;
+    if(Math.abs(dy)<1)return;
+    b.style.transform='translateY('+dy+'px)';moved.push(b);
+  });
+  if(!moved.length)return;
+  void document.body.offsetWidth;
+  moved.forEach(function(b){
+    b.style.transition='transform 200ms cubic-bezier(.2,.8,.2,1)';
+    b.style.transform='';
+  });
+}
+function itemReorderAt(x,y){
+  if(!idrag||!idrag.active||Date.now()-idrag.lastMove<80)return;
+  var el=document.elementFromPoint(x,y);
+  var tb=el&&el.closest?el.closest('li.row:not(.ph)'):null;
+  if(!tb||tb===idrag.row||tb.parentNode!==idrag.list)return;
+  var r=tb.getBoundingClientRect(),before=y<r.top+r.height/2;
+  if(before&&tb.previousElementSibling===idrag.row)return;
+  if(!before&&tb.nextElementSibling===idrag.row)return;
+  itemFlip(function(){idrag.list.insertBefore(idrag.row,before?tb:tb.nextSibling);});
+  idrag.lastMove=Date.now();
+}
+function itemAutoscroll(){
+  if(!idrag||!idrag.active)return;
+  var h=window.innerHeight,y=idrag.y,sp=0;
+  if(y<90)sp=-Math.ceil((90-y)/5);else if(y>h-140)sp=Math.ceil((y-(h-140))/5);
+  if(sp){window.scrollBy(0,sp);itemReorderAt(idrag.x,idrag.y);}
+  idrag.raf=requestAnimationFrame(itemAutoscroll);
+}
+function saveItemOrder(list){
+  var ids=[].slice.call(list.querySelectorAll('li.row:not(.ph)')).map(function(r){return r.getAttribute('data-id');});
+  if(ids.length<2)return false;
+  var cat=null,wanted=[];
+  ids.forEach(function(id){
+    var it=state.items.find(function(x){return x.id===id;});
+    if(it){wanted.push(it);if(!cat)cat=it.cat;}
+  });
+  if(!cat||wanted.length!==ids.length||wanted.some(function(it){return it.cat!==cat;}))return false;
+  var slots=[];
+  state.items.forEach(function(it,idx){if(it.cat===cat&&ids.indexOf(it.id)>=0)slots.push(idx);});
+  if(slots.length!==wanted.length)return false;
+  var changed=slots.some(function(pos,i){return state.items[pos]!==wanted[i];});
+  if(!changed)return false;
+  slots.forEach(function(pos,i){state.items[pos]=wanted[i];});
+  save();
+  return true;
+}
+function endItemDrag(commit){
+  if(!idrag)return;
+  clearTimeout(idrag.timer);cancelAnimationFrame(idrag.raf);
+  var d=idrag;idrag=null;
+  if(!d.active)return;
+  suppressUntil=Date.now()+700;
+  if(d.ghost)d.ghost.remove();
+  document.body.classList.remove('dragging');d.row.style.visibility='';
+  if(commit&&saveItemOrder(d.list))toast(t('orderSaved'));
+  render();
+}
+document.addEventListener('pointerdown',function(e){
+  if((state.view!=='lists'&&state.view!=='list')||drag||idrag||state.editId)return;
+  if(state.view==='lists'&&state.timeFilter!=='all')return;
+  if(e.pointerType==='mouse'&&e.button!==0)return;
+  if(e.target.closest&&e.target.closest('.chk,.x,input,textarea,.padd,.ph'))return;
+  var row=e.target.closest&&e.target.closest('li.row:not(.ph)');
+  var list=row&&row.parentNode;
+  if(!row||!list||!list.classList.contains('rows'))return;
+  if(list.querySelectorAll('li.row:not(.ph)').length<2)return;
+  idrag={row:row,list:list,pid:e.pointerId,type:e.pointerType,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,active:false,timer:null,ghost:null};
+  if(e.pointerType!=='mouse')idrag.timer=setTimeout(startItemDrag,300);
+});
+document.addEventListener('pointermove',function(e){
+  if(!idrag||e.pointerId!==idrag.pid)return;
+  idrag.x=e.clientX;idrag.y=e.clientY;
+  if(!idrag.active){
+    var dist=Math.hypot(e.clientX-idrag.x0,e.clientY-idrag.y0);
+    if(idrag.type==='mouse'){if(dist>5)startItemDrag();}
+    else if(dist>10){clearTimeout(idrag.timer);idrag=null;}
+    return;
+  }
+  if(e.cancelable)e.preventDefault();
+  placeItemGhost();itemReorderAt(e.clientX,e.clientY);
+});
+document.addEventListener('pointerup',function(e){if(idrag&&e.pointerId===idrag.pid)endItemDrag(true);});
+document.addEventListener('pointercancel',function(e){if(idrag&&e.pointerId===idrag.pid)endItemDrag(false);});
 
 document.addEventListener('input',function(e){
   var t=e.target;
@@ -1650,11 +1782,12 @@ dbOpen().then(function(db){DB=db;return dbTx('readonly',function(st){return st.g
 try{localStorage.removeItem('nextup-pomo');}catch(e){}
 resetDaily();
 placeWeekend();
+trimRealWork();
 armDailyReset();
 armWeekendMove();
 document.addEventListener('visibilitychange',function(){
   if(document.visibilityState!=='visible')return;
-  var changed=resetDaily()||placeWeekend();
+  var changed=resetDaily()||placeWeekend()||trimRealWork();
   if(changed&&(state.view==='home'||state.view==='lists'||state.view==='list'))render();
 });
 render();
