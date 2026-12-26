@@ -208,7 +208,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;-webkit-user-select:none
   .bcol .pbtn{padding:8px 12px;min-height:36px;font-size:13px}
 }
 
-/* Present: To do, Real Work, and Done stay in separate columns. */
+/* Present: To do, Important Work, and Done stay in separate columns. */
 .sides{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,.9fr);grid-template-areas:"todo work done";gap:18px;align-items:start;min-width:0;max-width:100%}
 .tcol{min-width:0;max-width:100%}
 .tcol.todos{grid-area:todo}
@@ -482,14 +482,14 @@ var UI={
     edit:'Edit',editItem:'Edit item',delete:'Delete',removeHome:'Remove from Present',
     onHome:'On Present',addItem:'Add item',addItemTo:'Add item to {name}',add:'Add',
     markDone:'Mark done',
-    daily:'Daily',realwork:'Real Work',weekend:'Weekend',
-    addDaily:'Add a daily task',addWeekend:'Add a weekend task',addTodo:'Add to Real Work',addToTodo:'Add to Real Work',
+    daily:'Daily',realwork:'Important Work',weekend:'Weekend',
+    addDaily:'Add a daily task',addWeekend:'Add a weekend task',addTodo:'Add to Important Work',addToTodo:'Add to Important Work',
     nothingDone:'Nothing finished yet.',
     startHint:'Create a list on Future to get started.',
     wins:'WINS',openWins:'Open your wins',
     ideasHide:'Hide ideas',ideasGet:'Get ideas',ideasFor:'Ideas for {name}',ideasDone:'You have added every idea we have for this list. Add your own below.',ideasMore:'Show different ideas',ideasAdd:'Add to {name}',
     editMode:'Tap the bin to remove a list',
-    realFull:'Real Work already has 5',
+    realFull:'Important Work already has 5',
     tagAria:'Tagging, {n} to sort',tagging:'Tagging',
     all:'All',min10:'10 min',min30:'30 min',min60:'60+ min',byTime:'Show items by time',
     noTag:'{n} have no tag yet. ',noTag1:'{n} has no tag yet. ',openTag:'Open Tagging',
@@ -538,14 +538,14 @@ var UI={
     edit:'Editar',editItem:'Editar elemento',delete:'Borrar',removeHome:'Quitar de Presente',
     onHome:'En Presente',addItem:'Añadir',addItemTo:'Añadir a {name}',add:'Añadir',
     markDone:'Marcar hecho',
-    daily:'Cada día',realwork:'Trabajo de verdad',weekend:'Fin de semana',
-    addDaily:'Añade una tarea de cada día',addWeekend:'Añade una tarea de fin de semana',addTodo:'Añadir a Trabajo de verdad',addToTodo:'Añadir a Trabajo de verdad',
+    daily:'Cada día',realwork:'Trabajo importante',weekend:'Fin de semana',
+    addDaily:'Añade una tarea de cada día',addWeekend:'Añade una tarea de fin de semana',addTodo:'Añadir a Trabajo importante',addToTodo:'Añadir a Trabajo importante',
     nothingDone:'Nada terminado todavía.',
     startHint:'Crea una lista en Futuro para empezar.',
     wins:'LOGROS',openWins:'Ver tus logros',
     ideasHide:'Ocultar ideas',ideasGet:'Ver ideas',ideasFor:'Ideas para {name}',ideasDone:'Ya añadiste todas las ideas de esta lista. Añade las tuyas abajo.',ideasMore:'Ver otras ideas',ideasAdd:'Añadir a {name}',
     editMode:'Toca el cubo para quitar una lista',
-    realFull:'Trabajo de verdad ya tiene 5',
+    realFull:'Trabajo importante ya tiene 5',
     tagAria:'Etiquetas, {n} por ordenar',tagging:'Etiquetas',
     all:'Todas',min10:'10 min',min30:'30 min',min60:'60+ min',byTime:'Ver por tiempo',
     noTag:'{n} aún no tienen etiqueta. ',noTag1:'{n} aún no tiene etiqueta. ',openTag:'Abrir etiquetas',
