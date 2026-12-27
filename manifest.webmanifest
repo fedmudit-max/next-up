@@ -1,6 +1,6 @@
 {
-  "name": "Next Up",
-  "short_name": "Next Up",
+  "name": "LifeList",
+  "short_name": "LifeList",
   "description": "Never waste free time again. A simple to-do list of things worth doing.",
   "start_url": "./",
   "scope": "./",

@@ -1,0 +1,9 @@
+{
+  "appId": "com.lifelist.app",
+  "appName": "LifeList",
+  "webDir": "www",
+  "backgroundColor": "#F5F6FB",
+  "android": {
+    "allowMixedContent": false
+  }
+}

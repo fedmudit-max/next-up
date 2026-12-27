@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">LifeList</string>
+    <string name="title_activity_main">LifeList</string>
+    <string name="package_name">com.lifelist.app</string>
+    <string name="custom_url_scheme">com.lifelist.app</string>
+</resources>

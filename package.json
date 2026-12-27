@@ -1,0 +1,17 @@
+{
+  "name": "next-up",
+  "private": true,
+  "version": "1.0.0",
+  "description": "LifeList PWA and Android package",
+  "scripts": {
+    "copy:www": "node scripts/copy-www.js",
+    "android:sync": "npm run copy:www && npx cap sync android",
+    "android:aab": "npm run android:sync && cd android && ./gradlew bundleRelease"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.7.2",
+    "@capacitor/cli": "^8.7.2",
+    "@capacitor/core": "^8.7.2",
+    "@revenuecat/purchases-capacitor": "^15.5.1"
+  }
+}
